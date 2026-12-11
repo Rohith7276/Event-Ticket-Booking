@@ -82,14 +82,54 @@ function App() {
   }, []);
 
   useEffect(() => {
-    fetchEvents();
-  }, [fetchEvents]);
+    let cancelled = false;
+    apiRequest("/api/events")
+      .then((data) => {
+        if (!cancelled) {
+          setEvents(data.events || []);
+          setApiError("");
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setApiError(err.message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setEventsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
-    if (activeTab === "bookings" && token) {
-      fetchBookings(token);
+    if (activeTab !== "bookings" || !token) {
+      return;
     }
-  }, [activeTab, token, fetchBookings]);
+    let cancelled = false;
+    apiRequest("/api/bookings/me", { token })
+      .then((data) => {
+        if (!cancelled) {
+          setBookings(data.bookings || []);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setApiError(err.message);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setBookingsLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, token]);
 
   const handleAuthenticated = (newToken, newUser) => {
     setToken(newToken);
@@ -141,7 +181,10 @@ function App() {
             {user && (
               <button
                 type="button"
-                onClick={() => setActiveTab("bookings")}
+                onClick={() => {
+                  setBookingsLoading(true);
+                  setActiveTab("bookings");
+                }}
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
                   activeTab === "bookings"
                     ? "bg-indigo-600 text-white"
