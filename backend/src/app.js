@@ -3,6 +3,7 @@ import cors from "cors";
 import { checkDbConnection } from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import eventRoutes from "./routes/eventRoutes.js";
+import bookingRoutes from "./routes/bookingRoutes.js";
 import { errorHandler } from "./utils/errors.js";
 
 const app = express();
@@ -46,6 +47,7 @@ app.get("/api/health", async (_req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/events", eventRoutes);
+app.use("/api", bookingRoutes);
 
 app.use(errorHandler);
 
