@@ -1,11 +1,26 @@
 import { pool } from "../config/db.js";
 import { AppError } from "../utils/errors.js";
 
-export async function bookTickets({ userId, eventId, tickets }) {
+/**
+ * Executes a callback inside a PostgreSQL transaction, rolling back on error.
+ */
+async function withTransaction(fn) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    const result = await fn(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+}
 
+export async function bookTickets({ userId, eventId, tickets }) {
+  return withTransaction(async (client) => {
     const eventRes = await client.query(
       "SELECT id, ticket_price, seats_available FROM events WHERE id = $1 FOR UPDATE",
       [eventId]
@@ -33,21 +48,12 @@ export async function bookTickets({ userId, eventId, tickets }) {
       [userId, eventId, tickets, totalPrice]
     );
 
-    await client.query("COMMIT");
     return bookingRes.rows[0];
-  } catch (err) {
-    await client.query("ROLLBACK");
-    throw err;
-  } finally {
-    client.release();
-  }
+  });
 }
 
 export async function addSeatsToEvent({ eventId, seats }) {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-
+  return withTransaction(async (client) => {
     const eventRes = await client.query(
       "SELECT id FROM events WHERE id = $1 FOR UPDATE",
       [eventId]
@@ -61,14 +67,8 @@ export async function addSeatsToEvent({ eventId, seats }) {
       [seats, eventId]
     );
 
-    await client.query("COMMIT");
     return updated.rows[0];
-  } catch (err) {
-    await client.query("ROLLBACK");
-    throw err;
-  } finally {
-    client.release();
-  }
+  });
 }
 
 export async function getUserBookings(userId) {
@@ -90,10 +90,7 @@ export async function getUserBookings(userId) {
 }
 
 export async function cancelUserBooking({ bookingId, userId, role }) {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-
+  return withTransaction(async (client) => {
     const bookingRes = await client.query(
       "SELECT * FROM bookings WHERE id = $1 FOR UPDATE",
       [bookingId]
@@ -124,12 +121,6 @@ export async function cancelUserBooking({ bookingId, userId, role }) {
       [booking.tickets, booking.event_id]
     );
 
-    await client.query("COMMIT");
     return updatedBooking.rows[0];
-  } catch (err) {
-    await client.query("ROLLBACK");
-    throw err;
-  } finally {
-    client.release();
-  }
+  });
 }
