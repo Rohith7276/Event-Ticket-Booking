@@ -92,7 +92,7 @@ describe("Ticket Booking System Frontend", () => {
           user: { id: "u-1", name: "Alice", email: "alice@example.com", role: "USER" },
         });
       }
-      if (url.includes("/api/book") && options.method === "POST") {
+      if (url.endsWith("/api/book") && options.method === "POST") {
         return mockJsonResponse({ booking: bookings[0] }, true, 201);
       }
       if (url.includes("/api/bookings/me")) {
@@ -183,7 +183,7 @@ describe("Ticket Booking System Frontend", () => {
     const adminTab = await screen.findByRole("button", { name: /admin panel/i });
     fireEvent.click(adminTab);
 
-    expect(screen.getByText(/create new event/i)).toBeInTheDocument();
-    expect(screen.getByText(/add seats/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /create new event/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /add seats to event/i })).toBeInTheDocument();
   });
 });
