@@ -4,8 +4,8 @@ Full-stack Ticket Booking System built with React, Vite, Tailwind CSS, Node.js, 
 
 ## Live Deployments
 
-- **Frontend (Render):** https://event-ticket-booking-f9t6.onrender.com
-- **Backend (Vercel):** https://event-ticket-booking-sepia.vercel.app/
+- **Frontend (Vercel):** https://event-ticket-booking-sepia.vercel.app/
+- **Backend (Render):** https://event-ticket-booking-f9t6.onrender.com
 
 ## Tech Stack
 
