@@ -1,14 +1,20 @@
 import { pool } from "../config/db.js";
 import { AppError } from "../utils/errors.js";
 
-export async function createEvent(data) {
-  const existing = await pool.query(
-    "SELECT id FROM events WHERE event_code = $1",
-    [data.event_code]
-  );
+async function ensureUniqueEventCode(eventCode, excludeId = null) {
+  const query = excludeId
+    ? "SELECT id FROM events WHERE event_code = $1 AND id <> $2"
+    : "SELECT id FROM events WHERE event_code = $1";
+  const params = excludeId ? [eventCode, excludeId] : [eventCode];
+
+  const existing = await pool.query(query, params);
   if (existing.rows.length > 0) {
     throw new AppError("Event code already exists", 409);
   }
+}
+
+export async function createEvent(data) {
+  await ensureUniqueEventCode(data.event_code);
 
   const result = await pool.query(
     `INSERT INTO events (event_code, name, venue, category, date_time, ticket_price, seats_available)
@@ -103,13 +109,7 @@ export async function updateEvent(id, updates) {
   await getEventById(id);
 
   if (updates.event_code) {
-    const conflict = await pool.query(
-      "SELECT id FROM events WHERE event_code = $1 AND id <> $2",
-      [updates.event_code, id]
-    );
-    if (conflict.rows.length > 0) {
-      throw new AppError("Event code already exists", 409);
-    }
+    await ensureUniqueEventCode(updates.event_code, id);
   }
 
   const allowedFields = [
