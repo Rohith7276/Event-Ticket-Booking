@@ -1,0 +1,98 @@
+import { z } from "zod";
+import {
+  createEvent,
+  deleteEvent,
+  getEventById,
+  listEvents,
+  searchEvents,
+  updateEvent,
+} from "../services/eventService.js";
+import { parseSchema } from "../utils/errors.js";
+
+const eventBodySchema = z.object({
+  event_code: z.string().trim().min(1, "Event code is required"),
+  name: z.string().trim().min(1, "Event name is required"),
+  venue: z.string().trim().min(1, "Venue is required"),
+  category: z.string().trim().min(1, "Category is required"),
+  date_time: z.string().datetime({ offset: true, message: "Valid ISO date_time is required" }).or(
+    z.coerce.date().transform((d) => d.toISOString())
+  ),
+  ticket_price: z.coerce.number().min(0, "Ticket price must be non-negative"),
+  seats_available: z.coerce
+    .number()
+    .int("Seats available must be an integer")
+    .min(0, "Seats available cannot be negative"),
+});
+
+const updateEventSchema = eventBodySchema
+  .partial()
+  .refine((val) => Object.keys(val).length > 0, {
+    message: "At least one field must be provided for update",
+  });
+
+const searchQuerySchema = z.object({
+  q: z.string().trim().optional(),
+  category: z.string().trim().optional(),
+  venue: z.string().trim().optional(),
+  from: z.string().trim().optional(),
+  to: z.string().trim().optional(),
+  minPrice: z.coerce.number().min(0).optional(),
+  maxPrice: z.coerce.number().min(0).optional(),
+});
+
+export async function addEvent(req, res, next) {
+  try {
+    const data = parseSchema(eventBodySchema, req.body);
+    const event = await createEvent(data);
+    return res.status(201).json({ event });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function getAllEvents(_req, res, next) {
+  try {
+    const events = await listEvents();
+    return res.json({ events });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function searchAllEvents(req, res, next) {
+  try {
+    const filters = parseSchema(searchQuerySchema, req.query);
+    const events = await searchEvents(filters);
+    return res.json({ events });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function getEvent(req, res, next) {
+  try {
+    const event = await getEventById(req.params.id);
+    return res.json({ event });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function editEvent(req, res, next) {
+  try {
+    const updates = parseSchema(updateEventSchema, req.body);
+    const event = await updateEvent(req.params.id, updates);
+    return res.json({ event });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function removeEvent(req, res, next) {
+  try {
+    const event = await deleteEvent(req.params.id);
+    return res.json({ message: "Event deleted", event });
+  } catch (err) {
+    return next(err);
+  }
+}
