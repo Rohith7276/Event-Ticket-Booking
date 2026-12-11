@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
 import { checkDbConnection } from "./config/db.js";
+import authRoutes from "./routes/authRoutes.js";
+import { errorHandler } from "./utils/errors.js";
 
 const app = express();
 
@@ -40,5 +42,9 @@ app.get("/api/health", async (_req, res) => {
     database: db,
   });
 });
+
+app.use("/api/auth", authRoutes);
+
+app.use(errorHandler);
 
 export default app;
