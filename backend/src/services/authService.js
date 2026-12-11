@@ -2,15 +2,9 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { pool } from "../config/db.js";
 import { getJwtSecret } from "../middleware/authMiddleware.js";
+import { AppError } from "../utils/errors.js";
 
 const SALT_ROUNDS = 10;
-
-export class AuthError extends Error {
-  constructor(message, statusCode) {
-    super(message);
-    this.statusCode = statusCode;
-  }
-}
 
 export async function registerUser({ name, email, password }) {
   const normalizedEmail = email.trim().toLowerCase();
@@ -20,7 +14,7 @@ export async function registerUser({ name, email, password }) {
     [normalizedEmail]
   );
   if (existing.rows.length > 0) {
-    throw new AuthError("Email is already registered", 409);
+    throw new AppError("Email is already registered", 409);
   }
 
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
@@ -42,13 +36,13 @@ export async function loginUser({ email, password }) {
     [normalizedEmail]
   );
   if (result.rows.length === 0) {
-    throw new AuthError("Invalid email or password", 401);
+    throw new AppError("Invalid email or password", 401);
   }
 
   const userRow = result.rows[0];
   const isMatch = await bcrypt.compare(password, userRow.password_hash);
   if (!isMatch) {
-    throw new AuthError("Invalid email or password", 401);
+    throw new AppError("Invalid email or password", 401);
   }
 
   const token = jwt.sign(
