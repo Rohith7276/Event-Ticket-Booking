@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import App from "./App.jsx";
@@ -484,18 +484,27 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.click(cardQtyInput);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    // Clicking the card info opens EventDetailsModal and fetches live details
+    // Clicking directly on the front ticket card must NOT open the details modal
+    const slots = [...document.querySelectorAll(".ticket-slot")];
     fireEvent.click(screen.getByRole("heading", { name: "Tech Summit" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // Hovering extends the showcase ticket stub, and clicking Details opens EventDetailsModal
+    fireEvent.mouseEnter(slots[0]);
+    const detailsBtn = await within(slots[0]).findByRole("button", {
+      name: /details/i,
+    });
+    fireEvent.click(detailsBtn);
 
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toBeInTheDocument();
     expect(
-      await screen.findByText(/full-day summit with architecture tracks/i)
+      await within(dialog).findByText(/full-day summit with architecture tracks/i)
     ).toBeInTheDocument();
-    expect(screen.getByText(/cloudbuilders india/i)).toBeInTheDocument();
-    expect(screen.getByText(/2h 30m/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/cloudbuilders india/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/2h 30m/i)).toBeInTheDocument();
     expect(
-      screen.getByRole("img", { name: /tech summit/i })
+      within(dialog).getByRole("img", { name: /tech summit/i })
     ).toHaveAttribute("src", "/banners/conference.svg");
 
     await waitFor(() => {
@@ -505,10 +514,10 @@ describe("Ticket Booking System Frontend", () => {
       );
     });
 
-    const modalQty = screen.getByLabelText(/modal tickets for tech summit/i);
+    const modalQty = within(dialog).getByLabelText(/modal tickets for tech summit/i);
     fireEvent.change(modalQty, { target: { value: "2" } });
     fireEvent.click(
-      screen.getByRole("button", { name: /book 2 ticket/i })
+      within(dialog).getByRole("button", { name: /book 2 ticket/i })
     );
 
     await waitFor(() => {
@@ -522,16 +531,23 @@ describe("Ticket Booking System Frontend", () => {
       expect(onBookingSuccess).toHaveBeenCalled();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /close/i }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /close/i }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    // Clicking a Sold Out card shows category-matched banner fallback and disabled booking CTA
-    fireEvent.click(screen.getByRole("heading", { name: "Sold Out Gala" }));
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    // Clicking Details in Sold Out showcase stub shows category-matched banner fallback and disabled booking CTA
+    fireEvent.mouseLeave(slots[0]);
+    fireEvent.mouseEnter(slots[1]);
+    const soldOutDetailsBtn = await within(slots[1]).findByRole("button", {
+      name: /details/i,
+    });
+    fireEvent.click(soldOutDetailsBtn);
+    const soldOutDialog = await screen.findByRole("dialog");
     expect(
-      screen.getByRole("img", { name: /sold out gala/i })
+      within(soldOutDialog).getByRole("img", { name: /sold out gala/i })
     ).toHaveAttribute("src", "/banners/theatre.svg");
-    const soldOutButtons = screen.getAllByRole("button", { name: /^sold out$/i });
+    const soldOutButtons = within(soldOutDialog).getAllByRole("button", {
+      name: /^sold out$/i,
+    });
     expect(soldOutButtons.every((btn) => btn.disabled)).toBe(true);
   });
 
