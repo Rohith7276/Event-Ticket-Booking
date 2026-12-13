@@ -11,19 +11,23 @@ import app from "../src/app.js";
 import { pool } from "../src/config/db.js";
 import { initDb } from "../src/db/init.js";
 
+function daysFromNow(days) {
+  return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+}
+
 describe("Events API (/api/events)", () => {
   let adminToken;
   let userToken;
 
-  const sampleEvent = {
+  const upcomingEvent = () => ({
     event_code: "EVT-101",
-    name: "Tech Summit 2026",
+    name: "Tech Summit",
     venue: "Grand Convention Center",
     category: "Conference",
-    date_time: "2026-12-20T18:00:00.000Z",
+    date_time: daysFromNow(7),
     ticket_price: 49.99,
     seats_available: 100,
-  };
+  });
 
   async function createAuthTokens() {
     await request(app).post("/api/auth/register").send({
@@ -72,12 +76,12 @@ describe("Events API (/api/events)", () => {
       const res = await request(app)
         .post("/api/events")
         .set("Authorization", `Bearer ${adminToken}`)
-        .send(sampleEvent);
+        .send(upcomingEvent());
 
       expect(res.status).toBe(201);
       expect(res.body.event).toMatchObject({
         event_code: "EVT-101",
-        name: "Tech Summit 2026",
+        name: "Tech Summit",
         venue: "Grand Convention Center",
         category: "Conference",
         seats_available: 100,
@@ -87,15 +91,16 @@ describe("Events API (/api/events)", () => {
     });
 
     it("returns 409 when event_code already exists", async () => {
+      const payload = upcomingEvent();
       await request(app)
         .post("/api/events")
         .set("Authorization", `Bearer ${adminToken}`)
-        .send(sampleEvent);
+        .send(payload);
 
       const dupRes = await request(app)
         .post("/api/events")
         .set("Authorization", `Bearer ${adminToken}`)
-        .send({ ...sampleEvent, name: "Duplicate Event" });
+        .send({ ...payload, name: "Duplicate Event" });
 
       expect(dupRes.status).toBe(409);
       expect(dupRes.body.error).toBeTruthy();
@@ -105,7 +110,7 @@ describe("Events API (/api/events)", () => {
       const res = await request(app)
         .post("/api/events")
         .set("Authorization", `Bearer ${userToken}`)
-        .send(sampleEvent);
+        .send(upcomingEvent());
 
       expect(res.status).toBe(403);
     });
@@ -120,12 +125,13 @@ describe("Events API (/api/events)", () => {
     });
   });
 
-  describe("GET /api/events & GET /api/events/search", () => {
+  describe("GET /api/events & GET /api/events/search (Protected)", () => {
     beforeEach(async () => {
       await request(app)
         .post("/api/events")
         .set("Authorization", `Bearer ${adminToken}`)
-        .send(sampleEvent);
+        .send(upcomingEvent());
+
       await request(app)
         .post("/api/events")
         .set("Authorization", `Bearer ${adminToken}`)
@@ -134,33 +140,84 @@ describe("Events API (/api/events)", () => {
           name: "Rock Nights Live",
           venue: "City Arena",
           category: "Music",
-          date_time: "2026-12-25T20:00:00.000Z",
+          date_time: daysFromNow(14),
           ticket_price: 85.0,
           seats_available: 250,
         });
+
+      await request(app)
+        .post("/api/events")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          event_code: "EVT-PAST",
+          name: "Past Expo",
+          venue: "Old Hall",
+          category: "Conference",
+          date_time: daysFromNow(-2),
+          ticket_price: 20.0,
+          seats_available: 50,
+        });
     });
 
-    it("lists all events on GET /api/events", async () => {
-      const res = await request(app).get("/api/events");
+    it("requires authentication on GET /api/events and GET /api/events/search", async () => {
+      const listRes = await request(app).get("/api/events");
+      expect(listRes.status).toBe(401);
+
+      const searchRes = await request(app)
+        .get("/api/events/search")
+        .query({ category: "Music" });
+      expect(searchRes.status).toBe(401);
+    });
+
+    it("lists only upcoming events by default on GET /api/events", async () => {
+      const res = await request(app)
+        .get("/api/events")
+        .set("Authorization", `Bearer ${userToken}`);
 
       expect(res.status).toBe(200);
       expect(res.body.events).toHaveLength(2);
+      expect(res.body.events.map((e) => e.event_code)).toEqual([
+        "EVT-101",
+        "EVT-102",
+      ]);
+
+      const allRes = await request(app)
+        .get("/api/events")
+        .query({ includePast: "true" })
+        .set("Authorization", `Bearer ${adminToken}`);
+      expect(allRes.status).toBe(200);
+      expect(allRes.body.events).toHaveLength(3);
     });
 
-    it("filters events by query, category, and venue on GET /api/events/search", async () => {
+    it("filters upcoming events by name, category, venue, date range, and price range", async () => {
       const byCategory = await request(app)
         .get("/api/events/search")
+        .set("Authorization", `Bearer ${userToken}`)
         .query({ category: "Music" });
       expect(byCategory.status).toBe(200);
       expect(byCategory.body.events).toHaveLength(1);
       expect(byCategory.body.events[0].event_code).toBe("EVT-102");
 
-      const byQuery = await request(app)
+      const byName = await request(app)
         .get("/api/events/search")
-        .query({ q: "Summit" });
-      expect(byQuery.status).toBe(200);
-      expect(byQuery.body.events).toHaveLength(1);
-      expect(byQuery.body.events[0].event_code).toBe("EVT-101");
+        .set("Authorization", `Bearer ${userToken}`)
+        .query({ name: "Summit" });
+      expect(byName.status).toBe(200);
+      expect(byName.body.events).toHaveLength(1);
+      expect(byName.body.events[0].event_code).toBe("EVT-101");
+
+      const byPriceAndDate = await request(app)
+        .get("/api/events/search")
+        .set("Authorization", `Bearer ${userToken}`)
+        .query({
+          minPrice: 60,
+          maxPrice: 100,
+          from: daysFromNow(10),
+          to: daysFromNow(20),
+        });
+      expect(byPriceAndDate.status).toBe(200);
+      expect(byPriceAndDate.body.events).toHaveLength(1);
+      expect(byPriceAndDate.body.events[0].event_code).toBe("EVT-102");
     });
   });
 
@@ -171,7 +228,7 @@ describe("Events API (/api/events)", () => {
       const created = await request(app)
         .post("/api/events")
         .set("Authorization", `Bearer ${adminToken}`)
-        .send(sampleEvent);
+        .send(upcomingEvent());
       createdEventId = created.body.event.id;
     });
 
@@ -179,10 +236,10 @@ describe("Events API (/api/events)", () => {
       const res = await request(app)
         .put(`/api/events/${createdEventId}`)
         .set("Authorization", `Bearer ${adminToken}`)
-        .send({ name: "Tech Summit 2026 (Updated)", ticket_price: 59.5 });
+        .send({ name: "Tech Summit (Updated)", ticket_price: 59.5 });
 
       expect(res.status).toBe(200);
-      expect(res.body.event.name).toBe("Tech Summit 2026 (Updated)");
+      expect(res.body.event.name).toBe("Tech Summit (Updated)");
       expect(Number(res.body.event.ticket_price)).toBe(59.5);
     });
 
@@ -191,7 +248,7 @@ describe("Events API (/api/events)", () => {
         .post("/api/events")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({
-          ...sampleEvent,
+          ...upcomingEvent(),
           event_code: "EVT-999",
           name: "Other Event",
         });
@@ -211,7 +268,9 @@ describe("Events API (/api/events)", () => {
 
       expect(delRes.status).toBe(200);
 
-      const getRes = await request(app).get(`/api/events/${createdEventId}`);
+      const getRes = await request(app)
+        .get(`/api/events/${createdEventId}`)
+        .set("Authorization", `Bearer ${userToken}`);
       expect(getRes.status).toBe(404);
     });
   });

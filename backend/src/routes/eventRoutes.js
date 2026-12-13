@@ -11,12 +11,14 @@ import { authenticate, requireAdmin } from "../middleware/authMiddleware.js";
 
 const router = Router();
 
+router.use(authenticate);
+
 router.get("/", getAllEvents);
 router.get("/search", searchAllEvents);
 router.get("/:id", getEvent);
 
-router.post("/", authenticate, requireAdmin, addEvent);
-router.put("/:id", authenticate, requireAdmin, editEvent);
-router.delete("/:id", authenticate, requireAdmin, removeEvent);
+router.post("/", requireAdmin, addEvent);
+router.put("/:id", requireAdmin, editEvent);
+router.delete("/:id", requireAdmin, removeEvent);
 
 export default router;
