@@ -340,6 +340,53 @@ describe("Events API (/api/events)", () => {
       expect(byPriceAndDate.body.events).toHaveLength(1);
       expect(byPriceAndDate.body.events[0].event_code).toBe("EVT-102");
     });
+
+    it("rejects invalid search date filters with 400 and never leaks past events to non-admin users", async () => {
+      const badFrom = await request(app)
+        .get("/api/events/search")
+        .set("Authorization", `Bearer ${userToken}`)
+        .query({ from: "not-a-date" });
+      expect(badFrom.status).toBe(400);
+      expect(badFrom.body.error).toBeTruthy();
+
+      const badTo = await request(app)
+        .get("/api/events/search")
+        .set("Authorization", `Bearer ${userToken}`)
+        .query({ to: "invalid-timestamp" });
+      expect(badTo.status).toBe(400);
+      expect(badTo.body.error).toBeTruthy();
+
+      const userIncludePast = await request(app)
+        .get("/api/events/search")
+        .set("Authorization", `Bearer ${userToken}`)
+        .query({ includePast: "true" });
+      expect(userIncludePast.status).toBe(200);
+      expect(userIncludePast.body.events.map((e) => e.event_code)).toEqual([
+        "EVT-101",
+        "EVT-102",
+      ]);
+
+      const userPastFrom = await request(app)
+        .get("/api/events/search")
+        .set("Authorization", `Bearer ${userToken}`)
+        .query({ from: daysFromNow(-10) });
+      expect(userPastFrom.status).toBe(200);
+      expect(userPastFrom.body.events.map((e) => e.event_code)).toEqual([
+        "EVT-101",
+        "EVT-102",
+      ]);
+
+      const adminIncludePast = await request(app)
+        .get("/api/events/search")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .query({ includePast: "true", from: daysFromNow(-10) });
+      expect(adminIncludePast.status).toBe(200);
+      expect(adminIncludePast.body.events.map((e) => e.event_code)).toEqual([
+        "EVT-PAST",
+        "EVT-101",
+        "EVT-102",
+      ]);
+    });
   });
 
   describe("PUT /api/events/:id & DELETE /api/events/:id", () => {
