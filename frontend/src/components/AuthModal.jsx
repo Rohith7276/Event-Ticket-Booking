@@ -39,33 +39,33 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
   };
 
   const card = (
-    <div className="w-full max-w-md rounded-2xl border border-[#E6E1D6] bg-white p-6 shadow-lg shadow-[#1F1A17]/5 space-y-5">
+    <div className="surface-card w-full max-w-md p-6 space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-[#1F1A17]">
+        <h2 className="text-xl font-bold text-[#1E1E1E]">
           {mode === "login" ? "Sign In" : "Create Account"}
         </h2>
         {!inline && onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="text-[#6E655E] hover:text-[#1F1A17] text-sm cursor-pointer"
+            className="text-[#5C5B57] hover:text-[#1E1E1E] text-sm cursor-pointer"
           >
             Close
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 rounded-lg bg-[#F8F7F2] p-1 border border-[#E6E1D6]">
+      <div className="grid grid-cols-2 gap-2 rounded-xl bg-white p-1 border border-[#1E1E1E]/10">
         <button
           type="button"
           onClick={() => {
             setMode("login");
             setError("");
           }}
-          className={`rounded-md py-1.5 text-sm font-medium transition cursor-pointer ${
+          className={`rounded-lg py-1.5 text-sm font-semibold transition cursor-pointer ${
             mode === "login"
-              ? "bg-[#BB3333] text-white shadow-sm"
-              : "text-[#6E655E] hover:text-[#1F1A17]"
+              ? "bg-[#C82323] text-[#F8F7F2] shadow-xs"
+              : "text-[#5C5B57] hover:text-[#1E1E1E]"
           }`}
         >
           Login Tab
@@ -76,10 +76,10 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
             setMode("register");
             setError("");
           }}
-          className={`rounded-md py-1.5 text-sm font-medium transition cursor-pointer ${
+          className={`rounded-lg py-1.5 text-sm font-semibold transition cursor-pointer ${
             mode === "register"
-              ? "bg-[#BB3333] text-white shadow-sm"
-              : "text-[#6E655E] hover:text-[#1F1A17]"
+              ? "bg-[#C82323] text-[#F8F7F2] shadow-xs"
+              : "text-[#5C5B57] hover:text-[#1E1E1E]"
           }`}
         >
           Register Tab
@@ -91,7 +91,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
           <div>
             <label
               htmlFor="auth-name"
-              className="block text-xs font-medium text-[#524A44] mb-1"
+              className="block text-xs font-semibold text-[#5C5B57] mb-1"
             >
               Full Name
             </label>
@@ -101,7 +101,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] placeholder:text-[#8E847B] focus:border-[#BB3333] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border border-[#1E1E1E]/15 bg-white px-3 py-2 text-sm text-[#1E1E1E] placeholder:text-[#787670] focus:border-[#C82323] focus:outline-none"
               placeholder="Jane Doe"
             />
           </div>
@@ -110,7 +110,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
         <div>
           <label
             htmlFor="auth-email"
-            className="block text-xs font-medium text-[#524A44] mb-1"
+            className="block text-xs font-semibold text-[#5C5B57] mb-1"
           >
             Email
           </label>
@@ -120,7 +120,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] placeholder:text-[#8E847B] focus:border-[#BB3333] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#1E1E1E]/15 bg-white px-3 py-2 text-sm text-[#1E1E1E] placeholder:text-[#787670] focus:border-[#C82323] focus:outline-none"
             placeholder="you@example.com"
           />
         </div>
@@ -128,7 +128,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
         <div>
           <label
             htmlFor="auth-password"
-            className="block text-xs font-medium text-[#524A44] mb-1"
+            className="block text-xs font-semibold text-[#5C5B57] mb-1"
           >
             Password
           </label>
@@ -139,13 +139,13 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
             minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] placeholder:text-[#8E847B] focus:border-[#BB3333] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#1E1E1E]/15 bg-white px-3 py-2 text-sm text-[#1E1E1E] placeholder:text-[#787670] focus:border-[#C82323] focus:outline-none"
             placeholder="At least 6 characters"
           />
         </div>
 
         {error && (
-          <p className="rounded-lg border border-[#BB3333]/30 bg-[#BB3333]/10 px-3 py-2 text-xs text-[#9E2828]">
+          <p className="rounded-xl border border-[#C82323]/30 bg-[#C82323]/10 px-3 py-2 text-xs text-[#a91c1c]">
             {error}
           </p>
         )}
@@ -153,7 +153,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-lg bg-[#BB3333] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#9E2828] disabled:opacity-50 transition cursor-pointer"
+          className="w-full rounded-xl bg-[#C82323] px-4 py-2.5 text-sm font-semibold text-[#F8F7F2] hover:bg-[#a91c1c] disabled:opacity-50 transition cursor-pointer"
         >
           {submitting
             ? "Please wait..."
@@ -170,7 +170,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1F1A17]/40 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1E1E]/40 backdrop-blur-sm p-4">
       {card}
     </div>
   );

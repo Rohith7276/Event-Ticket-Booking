@@ -32,26 +32,28 @@ export default function MyBookings({ bookings, loading, token, onUpdated }) {
   };
 
   if (loading) {
-    return <p className="text-sm text-[#6E655E]">Loading your bookings...</p>;
+    return <p className="text-sm text-[#5C5B57]">Loading your bookings...</p>;
   }
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-[#1F1A17]">My Bookings</h2>
-        <span className="text-xs font-medium text-[#6E655E]">
+        <h2 className="text-2xl font-extrabold tracking-tight text-[#1E1E1E]">
+          My Bookings
+        </h2>
+        <span className="text-xs font-semibold text-[#5C5B57]">
           {bookings.length} pass(es)
         </span>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-[#BB3333]/30 bg-[#BB3333]/10 px-4 py-3 text-sm text-[#9E2828]">
+        <div className="rounded-xl border border-[#C82323]/30 bg-[#C82323]/10 px-4 py-3 text-sm text-[#a91c1c]">
           {error}
         </div>
       )}
 
       {bookings.length === 0 ? (
-        <div className="rounded-2xl border border-[#E6E1D6] bg-white p-8 text-center text-sm text-[#6E655E]">
+        <div className="surface-card p-8 text-center text-sm text-[#5C5B57]">
           You have no bookings yet.
         </div>
       ) : (
@@ -63,23 +65,23 @@ export default function MyBookings({ bookings, loading, token, onUpdated }) {
             return (
               <div
                 key={booking.id}
-                className="booking-card relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[#E6E1D6] bg-white p-5 shadow-sm overflow-hidden"
+                className="booking-card surface-card relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 overflow-hidden"
               >
-                <div className="absolute inset-y-0 left-0 w-1.5 bg-[#BB3333]" />
+                <div className="absolute inset-y-0 left-0 w-1.5 bg-[#C82323]" />
 
                 <div className="space-y-1 pl-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-[#1F1A17]">
+                    <span className="font-bold text-[#1E1E1E]">
                       {booking.event_name}
                     </span>
-                    <span className="text-xs font-mono text-[#6E655E]">
+                    <span className="text-xs font-mono text-[#787670]">
                       ({booking.event_code})
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
                         booking.status === "CONFIRMED"
-                          ? "bg-[#1F7A4C]/10 text-[#1F7A4C] border-[#1F7A4C]/25"
-                          : "bg-[#EFECE3] text-[#6E655E] border-[#D8D0C2]"
+                          ? "bg-[#1B7A43]/10 text-[#1B7A43] border-[#1B7A43]/25"
+                          : "bg-[#1E1E1E]/8 text-[#5C5B57] border-[#1E1E1E]/15"
                       }`}
                     >
                       {booking.status}
@@ -90,28 +92,28 @@ export default function MyBookings({ bookings, loading, token, onUpdated }) {
                       </span>
                     )}
                   </div>
-                  <p className="text-sm text-[#524A44]">
+                  <p className="text-sm text-[#5C5B57]">
                     {booking.venue} • {formatEventDate(booking.date_time)}
                   </p>
-                  <p className="text-xs text-[#6E655E]">
+                  <p className="text-xs text-[#787670]">
                     Tickets:{" "}
-                    <strong className="text-[#1F1A17]">
+                    <strong className="text-[#1E1E1E]">
                       {booking.tickets}
                     </strong>{" "}
                     • Total:{" "}
-                    <strong className="text-[#1F1A17]">
+                    <strong className="text-[#1E1E1E]">
                       {formatCurrency(booking.total_price)}
                     </strong>
                   </p>
                 </div>
 
                 {canCancel && (
-                  <div className="sm:border-l sm:border-dashed sm:border-[#D8D0C2] sm:pl-5">
+                  <div className="sm:border-l sm:border-dashed sm:border-[#1E1E1E]/15 sm:pl-5">
                     <button
                       type="button"
                       disabled={cancellingId === booking.id}
                       onClick={() => handleCancel(booking.id)}
-                      className="rounded-lg border border-[#BB3333]/40 bg-[#BB3333]/10 px-4 py-2 text-sm font-semibold text-[#BB3333] hover:bg-[#BB3333] hover:text-white disabled:opacity-50 transition cursor-pointer"
+                      className="rounded-xl border border-[#C82323]/40 bg-[#C82323]/10 px-4 py-2 text-sm font-semibold text-[#C82323] hover:bg-[#C82323] hover:text-[#F8F7F2] disabled:opacity-50 transition cursor-pointer"
                     >
                       {cancellingId === booking.id ? "Cancelling..." : "Cancel"}
                     </button>

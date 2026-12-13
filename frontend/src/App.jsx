@@ -2,10 +2,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiRequest } from "./api/client.js";
 import ticketLogo from "./assets/ticket-logo.png";
 import { useHeroReveal, usePanelEntrance } from "./hooks/useGsapAnimations.js";
+import Navbar from "./components/Navbar.jsx";
 import AuthModal from "./components/AuthModal.jsx";
+import HomePage from "./components/HomePage.jsx";
 import EventsDashboard from "./components/EventsDashboard.jsx";
 import MyBookings from "./components/MyBookings.jsx";
 import AdminPanel from "./components/AdminPanel.jsx";
+
+const VALID_ROUTES = new Set(["/", "/events", "/bookings", "/admin"]);
+
+function getNormalizedPath() {
+  if (typeof window === "undefined") return "/";
+  const path = window.location.pathname || "/";
+  return VALID_ROUTES.has(path) ? path : "/";
+}
 
 function loadStoredAuth() {
   try {
@@ -22,7 +32,7 @@ function App() {
   const initial = loadStoredAuth();
   const [token, setToken] = useState(initial.token);
   const [user, setUser] = useState(initial.user);
-  const [activeTab, setActiveTab] = useState("events");
+  const [currentPath, setCurrentPath] = useState(getNormalizedPath);
 
   const [events, setEvents] = useState([]);
   const [eventsLoading, setEventsLoading] = useState(false);
@@ -31,10 +41,35 @@ function App() {
   const [apiError, setApiError] = useState("");
 
   const heroRef = useRef(null);
-  const tabPanelRef = useRef(null);
+  const routePanelRef = useRef(null);
 
   useHeroReveal(heroRef, !user || !token);
-  usePanelEntrance(tabPanelRef, user && token ? activeTab : null);
+  usePanelEntrance(routePanelRef, user && token ? currentPath : null);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setCurrentPath(getNormalizedPath());
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const navigate = useCallback(
+    (nextPath) => {
+      const target = VALID_ROUTES.has(nextPath) ? nextPath : "/";
+      if (target === "/events" || target === "/" || target === "/admin") {
+        setEventsLoading(true);
+      }
+      if (target === "/bookings") {
+        setBookingsLoading(true);
+      }
+      if (typeof window !== "undefined" && window.location.pathname !== target) {
+        window.history.pushState({}, "", target);
+      }
+      setCurrentPath(target);
+    },
+    []
+  );
 
   const fetchEvents = useCallback(
     async (authToken = token, includePast = false) => {
@@ -111,7 +146,7 @@ function App() {
       return;
     }
     let cancelled = false;
-    const includePast = activeTab === "admin" && user?.role === "ADMIN";
+    const includePast = currentPath === "/admin" && user?.role === "ADMIN";
     const path = includePast ? "/api/events?includePast=true" : "/api/events";
 
     apiRequest(path, { token })
@@ -135,10 +170,10 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [token, activeTab, user?.role]);
+  }, [token, currentPath, user?.role]);
 
   useEffect(() => {
-    if (activeTab !== "bookings" || !token) {
+    if (currentPath !== "/bookings" || !token) {
       return;
     }
     let cancelled = false;
@@ -162,7 +197,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [activeTab, token]);
+  }, [currentPath, token]);
 
   const handleAuthenticated = (newToken, newUser) => {
     setEventsLoading(true);
@@ -170,6 +205,7 @@ function App() {
     setUser(newUser);
     localStorage.setItem("tb_token", newToken);
     localStorage.setItem("tb_user", JSON.stringify(newUser));
+    navigate("/");
   };
 
   const handleLogout = () => {
@@ -177,103 +213,26 @@ function App() {
     setUser(null);
     setEvents([]);
     setBookings([]);
-    setActiveTab("events");
+    navigate("/");
     localStorage.removeItem("tb_token");
     localStorage.removeItem("tb_user");
   };
 
+  const activeRoute =
+    currentPath === "/admin" && user?.role !== "ADMIN" ? "/" : currentPath;
+
   return (
-    <div className="min-h-screen bg-[#F8F7F2] bg-[radial-gradient(circle_at_top_right,rgba(187,51,51,0.03),transparent_55%)] text-[#1F1A17]">
-      <header className="border-b border-[#E6E1D6] bg-white/90 backdrop-blur sticky top-0 z-30 shadow-xs">
-        <div className="mx-auto max-w-6xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <img
-              src={ticketLogo}
-              alt="Event Ticket Booking logo"
-              className="h-9 w-auto object-contain"
-            />
-            <div>
-              <h1 className="text-lg font-bold tracking-tight text-[#1F1A17]">
-                Event Ticket Booking
-              </h1>
-              <p className="text-xs text-[#6E655E]">
-                Browse upcoming events &amp; book seats in real time
-              </p>
-            </div>
-          </div>
-
-          {user && (
-            <nav className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setEventsLoading(true);
-                  setActiveTab("events");
-                }}
-                className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition cursor-pointer ${
-                  activeTab === "events"
-                    ? "bg-[#BB3333] text-white shadow-sm"
-                    : "text-[#524A44] hover:bg-[#EFECE3] hover:text-[#1F1A17]"
-                }`}
-              >
-                Events
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setBookingsLoading(true);
-                  setActiveTab("bookings");
-                }}
-                className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition cursor-pointer ${
-                  activeTab === "bookings"
-                    ? "bg-[#BB3333] text-white shadow-sm"
-                    : "text-[#524A44] hover:bg-[#EFECE3] hover:text-[#1F1A17]"
-                }`}
-              >
-                My Bookings
-              </button>
-
-              {user.role === "ADMIN" && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEventsLoading(true);
-                    setActiveTab("admin");
-                  }}
-                  className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition cursor-pointer ${
-                    activeTab === "admin"
-                      ? "bg-[#BB3333] text-white shadow-sm"
-                      : "text-[#524A44] hover:bg-[#EFECE3] hover:text-[#1F1A17]"
-                  }`}
-                >
-                  Admin Panel
-                </button>
-              )}
-
-              <div className="flex items-center gap-2 pl-3 border-l border-[#E6E1D6]">
-                <span className="text-xs font-medium text-[#524A44]">
-                  {user.name}{" "}
-                  <span className="rounded bg-[#BB3333]/10 border border-[#BB3333]/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#BB3333]">
-                    {user.role}
-                  </span>
-                </span>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-1.5 text-xs font-medium text-[#524A44] hover:border-[#BB3333] hover:text-[#BB3333] transition cursor-pointer"
-                >
-                  Logout
-                </button>
-              </div>
-            </nav>
-          )}
-        </div>
-      </header>
+    <div className="min-h-screen bg-[#F8F7F2] text-[#1E1E1E]">
+      <Navbar
+        user={user}
+        currentPath={activeRoute}
+        onNavigate={navigate}
+        onLogout={handleLogout}
+      />
 
       <main className="mx-auto max-w-6xl px-4 py-8 space-y-6">
         {apiError && (
-          <div className="rounded-xl border border-[#BB3333]/30 bg-[#BB3333]/10 px-4 py-3 text-sm text-[#9E2828]">
+          <div className="rounded-xl border border-[#C82323]/30 bg-[#C82323]/10 px-4 py-3 text-sm text-[#a91c1c]">
             {apiError}
           </div>
         )}
@@ -284,40 +243,40 @@ function App() {
             className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center py-6"
           >
             <div className="lg:col-span-7 space-y-6">
-              <span className="hero-reveal inline-flex items-center gap-2 rounded-full border border-[#BB3333]/30 bg-[#BB3333]/10 px-3.5 py-1 text-xs font-semibold text-[#BB3333]">
-                <span className="h-2 w-2 rounded-full bg-[#BB3333]" />
+              <span className="hero-reveal inline-flex items-center gap-2 rounded-full border border-[#C82323]/25 bg-[#C82323]/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#C82323]">
+                <span className="h-2 w-2 rounded-full bg-[#C82323]" />
                 Real-Time Seat Reservations
               </span>
-              <h2 className="hero-reveal text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1F1A17] leading-tight">
+              <h2 className="hero-reveal text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1E1E1E] leading-tight">
                 Discover concerts, conferences, sports, and live theatre.
               </h2>
-              <p className="hero-reveal text-base text-[#524A44] leading-relaxed max-w-xl">
+              <p className="hero-reveal text-base text-[#5C5B57] leading-relaxed max-w-xl">
                 Sign in or create an account to browse live upcoming events,
                 filter by category, venue, date, or price in ₹, and reserve
                 seats with instant confirmation.
               </p>
 
-              <div className="hero-reveal hero-ticket-float relative max-w-md rounded-2xl border border-[#E6E1D6] bg-white p-5 shadow-md">
-                <div className="flex items-center justify-between gap-4 pb-3 border-b border-dashed border-[#D8D0C2]">
+              <div className="hero-reveal hero-ticket-float surface-card max-w-md p-5">
+                <div className="flex items-center justify-between gap-4 pb-3 border-b border-dashed border-[#1E1E1E]/15">
                   <div className="flex items-center gap-2.5">
                     <img
                       src={ticketLogo}
                       alt=""
                       className="h-6 w-auto object-contain"
                     />
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#BB3333]">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#C82323]">
                       Instant Pass
                     </span>
                   </div>
-                  <span className="text-xs font-mono text-[#6E655E]">
-                    NO FEES • LIVE SEATS
+                  <span className="text-xs font-mono text-[#787670]">
+                    LIVE SEATS
                   </span>
                 </div>
-                <div className="pt-3 flex flex-wrap gap-2 text-xs font-medium text-[#524A44]">
+                <div className="pt-3 flex flex-wrap gap-2 text-xs font-medium text-[#5C5B57]">
                   {["Concert", "Conference", "Sports", "Theatre"].map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-full bg-[#F8F7F2] border border-[#E6E1D6] px-2.5 py-1"
+                      className="rounded-full bg-white border border-[#1E1E1E]/10 px-2.5 py-1"
                     >
                       {tag}
                     </span>
@@ -331,8 +290,21 @@ function App() {
             </div>
           </section>
         ) : (
-          <div ref={tabPanelRef}>
-            {activeTab === "events" && (
+          <div ref={routePanelRef}>
+            {activeRoute === "/" && (
+              <HomePage
+                events={events}
+                loading={eventsLoading}
+                token={token}
+                onNavigate={navigate}
+                onBookingSuccess={() => {
+                  fetchEvents(token, false);
+                  fetchBookings(token);
+                }}
+              />
+            )}
+
+            {activeRoute === "/events" && (
               <EventsDashboard
                 events={events}
                 loading={eventsLoading}
@@ -346,7 +318,7 @@ function App() {
               />
             )}
 
-            {activeTab === "bookings" && (
+            {activeRoute === "/bookings" && (
               <MyBookings
                 bookings={bookings}
                 loading={bookingsLoading}
@@ -358,7 +330,7 @@ function App() {
               />
             )}
 
-            {activeTab === "admin" && user.role === "ADMIN" && (
+            {activeRoute === "/admin" && user.role === "ADMIN" && (
               <AdminPanel
                 events={events}
                 token={token}

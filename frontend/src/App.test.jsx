@@ -163,6 +163,9 @@ describe("Ticket Booking System Frontend", () => {
     expect(screen.getByText("Alice")).toBeInTheDocument();
     expect(screen.queryByText(/^USER$/)).not.toBeInTheDocument();
 
+    expect(
+      await screen.findByRole("heading", { name: "Tech Summit" })
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^book$/i })).toBeEnabled();
     expect(screen.getByRole("button", { name: /^sold out$/i })).toBeDisabled();
     expect(
