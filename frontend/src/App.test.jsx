@@ -752,6 +752,7 @@ describe("Ticket Booking System Frontend", () => {
     const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
     expect(css).toMatch(/--shadow-ticket-zoom:/);
     expect(css).not.toMatch(/--shadow-ticket-zoom:[^;]*-\d+px/);
+    expect(css).not.toMatch(/--shadow-ticket-zoom:[^;]*0\s+(?:2\d|3\d|4\d)px/);
     expect(css).toMatch(/--shadow-ticket-zoom:[^;]*\s[4-9]px/);
     expect(css).toMatch(/\.ticket-zoomed-shadow\s*\{[^}]*box-shadow:\s*var\(--shadow-ticket-zoom\)/s);
 
