@@ -167,11 +167,15 @@ describe("Ticket Booking System Frontend", () => {
     expect(
       await screen.findByRole("heading", { name: "Tech Summit" })
     ).toBeInTheDocument();
+    const triggers = ScrollTrigger.getAll().filter(
+      (st) => st.vars?.toggleActions === "play reverse play reverse"
+    );
+    expect(triggers.length).toBeGreaterThan(0);
     expect(
-      ScrollTrigger.getAll().some(
-        (st) => st.vars?.toggleActions === "play reverse play reverse"
-      )
+      triggers.every((st) => st.trigger?.classList?.contains("ticket-slot"))
     ).toBe(true);
+    const firstCard = document.querySelector(".event-card");
+    expect(firstCard).not.toHaveClass("transition");
     expect(screen.getByRole("button", { name: /^book$/i })).toBeEnabled();
     expect(screen.getByRole("button", { name: /^sold out$/i })).toBeDisabled();
     expect(
