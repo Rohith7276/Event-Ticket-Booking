@@ -581,4 +581,50 @@ describe("Ticket Booking System Frontend", () => {
     expect(thirdCardTweens[0].vars.startAt?.x).not.toBe(0);
     expect(firstCardTweens[0].vars.startAt?.rotation).not.toBe(0);
   });
+
+  it("debounces search input to fetch matching events automatically and avoids duplicate calls on submit", () => {
+    vi.useFakeTimers();
+    const onSearch = vi.fn();
+
+    try {
+      render(
+        <EventsDashboard
+          events={sampleEvents}
+          loading={false}
+          token="jwt-token-user"
+          onSearch={onSearch}
+          onResetSearch={vi.fn()}
+          onBookingSuccess={vi.fn()}
+        />
+      );
+
+      const searchInput = screen.getByPlaceholderText(/search events/i);
+
+      fireEvent.change(searchInput, { target: { value: "S" } });
+      vi.advanceTimersByTime(150);
+      fireEvent.change(searchInput, { target: { value: "Su" } });
+      vi.advanceTimersByTime(150);
+      fireEvent.change(searchInput, { target: { value: "Sum" } });
+
+      expect(onSearch).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(350);
+      expect(onSearch).toHaveBeenCalledTimes(1);
+      expect(onSearch).toHaveBeenCalledWith(
+        expect.objectContaining({ q: "Sum" })
+      );
+
+      fireEvent.change(searchInput, { target: { value: "Summit" } });
+      fireEvent.submit(searchInput.closest("form"));
+      expect(onSearch).toHaveBeenCalledTimes(2);
+      expect(onSearch).toHaveBeenLastCalledWith(
+        expect.objectContaining({ q: "Summit" })
+      );
+
+      vi.advanceTimersByTime(400);
+      expect(onSearch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
