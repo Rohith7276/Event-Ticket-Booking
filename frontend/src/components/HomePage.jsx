@@ -128,9 +128,21 @@ export default function HomePage({
   return (
     <section
       ref={homeRootRef}
-      className="editorial-dot-bg space-y-12 rounded-3xl p-1 sm:p-3 pb-10"
+      className="space-y-12 pb-10"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center pt-2">
+      <div className="home-hero-spice relative overflow-hidden rounded-3xl border border-[var(--border-editorial)] p-6 sm:p-8 lg:p-10 shadow-[0_14px_40px_rgba(30,30,30,0.045)] dark:shadow-[0_18px_44px_rgba(0,0,0,0.35)]">
+        <div
+          data-testid="home-bg-spice"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div className="absolute -top-24 -right-20 h-80 w-80 rounded-full bg-[#C82323]/12 dark:bg-[#E03E3E]/16 blur-3xl" />
+          <div className="absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-[#1B7A43]/10 dark:bg-[#22A05B]/12 blur-3xl" />
+          <div className="absolute top-10 right-16 h-56 w-56 rounded-full border border-[#C82323]/12 dark:border-[#E03E3E]/15" />
+          <div className="absolute top-16 right-22 h-44 w-44 rounded-full border border-dashed border-[#C82323]/15 dark:border-[#E03E3E]/20" />
+        </div>
+
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
         <div className="lg:col-span-7 space-y-6">
           <span className="home-hero-stagger inline-flex items-center gap-2.5 rounded-full border border-[var(--border-editorial)] bg-[var(--bg-surface)] px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--text-primary)]">
             <span className="relative flex h-2 w-2">
@@ -347,6 +359,7 @@ export default function HomePage({
               </p>
             )}
           </div>
+        </div>
         </div>
       </div>
 

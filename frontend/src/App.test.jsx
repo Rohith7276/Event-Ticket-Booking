@@ -1676,4 +1676,45 @@ describe("Ticket Booking System Frontend", () => {
       Element.prototype.getBoundingClientRect = originalGetRect;
     }
   });
+
+  it("uses crisp white shade for light Navbar and adds ambient multi-layered spice to HomePage background", async () => {
+    const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+    expect(css).toMatch(/--bg-nav:\s*rgba\(255,\s*255,\s*255,/i);
+    expect(css).toMatch(/\.editorial-dot-bg\s*\{[^}]*radial-gradient\(circle at/s);
+    expect(css).toMatch(/\.home-hero-spice/s);
+
+    localStorage.setItem("tb_token", "jwt-token-user");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "u-1",
+        name: "Rohith",
+        email: "rohith@example.com",
+        role: "USER",
+      })
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => mockJsonResponse({ events: [sampleEvents[0]] }))
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByText(/live experiences, booked in seconds/i)
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("home-bg-spice")).toBeInTheDocument();
+  });
+
+  it("applies editorial-dot-bg across the entire full-window wrapper without nested duplicates", () => {
+    const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+    expect(css).toMatch(/\.editorial-dot-bg\s*\{[^}]*background-attachment:\s*fixed/s);
+
+    vi.stubGlobal("fetch", vi.fn(() => mockJsonResponse({ events: [] })));
+    render(<App />);
+
+    const dotLayers = [...document.querySelectorAll(".editorial-dot-bg")];
+    expect(dotLayers).toHaveLength(1);
+    expect(dotLayers[0].className).toContain("min-h-screen");
+  });
 });

@@ -6,7 +6,7 @@
   color-scheme: light;
   --bg-canvas: #F8F7F2;
   --bg-page: var(--bg-canvas);
-  --bg-nav: rgba(248, 247, 242, 0.92);
+  --bg-nav: rgba(255, 255, 255, 0.92);
   --bg-surface: #FFFFFF;
   --bg-elevated: #F8F7F2;
   --bg-surface-elevated: #FFFFFF;
@@ -43,7 +43,7 @@
   --border-nested: rgba(30, 30, 30, 0.08);
   --border-disabled: rgba(30, 30, 30, 0.08);
   --border-accent: rgba(200, 35, 35, 0.45);
-  --editorial-dot: rgba(30, 30, 30, 0.03);
+  --editorial-dot: rgba(30, 30, 30, 0.065);
   --border-input: rgba(30, 30, 30, 0.15);
   --border-dashed: rgba(30, 30, 30, 0.15);
   --border-danger: rgba(200, 35, 35, 0.3);
@@ -96,7 +96,7 @@
   --border-nested: rgba(244, 241, 234, 0.07);
   --border-disabled: rgba(244, 241, 234, 0.06);
   --border-accent: rgba(224, 62, 62, 0.45);
-  --editorial-dot: rgba(244, 241, 234, 0.03);
+  --editorial-dot: rgba(244, 241, 234, 0.065);
   --border-input: rgba(244, 241, 234, 0.14);
   --border-dashed: rgba(244, 241, 234, 0.14);
   --border-danger: rgba(224, 62, 62, 0.35);
@@ -180,15 +180,38 @@
 }
 
 .editorial-dot-bg {
-  background-image: radial-gradient(var(--editorial-dot) 1.25px, transparent 1.25px);
-  background-size: 20px 20px;
+  background-image:
+    radial-gradient(circle at 82% 18%, rgba(200, 35, 35, 0.085), transparent 46%),
+    radial-gradient(circle at 14% 78%, rgba(27, 122, 67, 0.05), transparent 42%),
+    radial-gradient(var(--editorial-dot) 1.3px, transparent 1.3px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
+  background-attachment: fixed;
 }
 
 [data-theme="dark"] .editorial-dot-bg {
   background-image:
     radial-gradient(circle at 75% 30%, rgba(224, 62, 62, 0.08), transparent 55%),
-    radial-gradient(var(--editorial-dot) 1.25px, transparent 1.25px);
-  background-size: 100% 100%, 20px 20px;
+    radial-gradient(circle at 14% 78%, rgba(34, 160, 91, 0.06), transparent 46%),
+    radial-gradient(var(--editorial-dot) 1.3px, transparent 1.3px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
+}
+
+.home-hero-spice {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(248, 247, 242, 0.45) 55%,
+    rgba(200, 35, 35, 0.04) 100%
+  );
+}
+
+[data-theme="dark"] .home-hero-spice {
+  background: linear-gradient(
+    135deg,
+    rgba(24, 23, 21, 0.85) 0%,
+    rgba(15, 14, 13, 0.65) 55%,
+    rgba(224, 62, 62, 0.07) 100%
+  );
 }
 
 .editorial-headline {

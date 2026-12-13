@@ -57,7 +57,7 @@ export default function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border-nav)] bg-[var(--bg-nav)] backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-[var(--border-nav)] bg-[var(--bg-nav)] shadow-[0_2px_16px_rgba(30,30,30,0.04)] dark:shadow-[0_2px_20px_rgba(0,0,0,0.35)] backdrop-blur-md">
       <div className="mx-auto max-w-6xl px-4 h-16 flex items-center justify-between gap-3 sm:gap-4">
         <button
           type="button"
