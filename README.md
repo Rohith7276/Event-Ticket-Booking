@@ -86,9 +86,9 @@ Running `npm run seed` (`backend/src/db/seed.js`) idempotently inserts demo acco
 | `ADMIN` | `admin@ticketbooking.demo` | `AdminPass123!` |
 | `USER` | `user@ticketbooking.demo` | `UserPass123!` |
 
-Seeded sample events include:
-- **4 Upcoming Bookable Events** across `Concert` (`EVT-CONCERT-01`), `Conference` (`EVT-CONF-01`), `Sports` (`EVT-SPORTS-01`), and `Theatre` (`EVT-THEATRE-01`) with varied venues, future dates, and ticket prices.
-- **1 Upcoming Sold-Out Event** (`EVT-SOLDOUT-01`, `seats_available: 0`) to demonstrate the disabled `Book` button state.
+Seeded sample events include (14 total):
+- **11 Upcoming Bookable Events** across `Concert`, `Conference`, `Sports`, and `Theatre` with varied cities, venues, future dates, and ₹399–₹2,499 ticket prices.
+- **2 Upcoming Sold-Out Events** (`EVT-SOLDOUT-01`, `EVT-SOLDOUT-02`, `seats_available: 0`) to demonstrate the disabled `Sold Out` state.
 - **1 Past Event** (`EVT-PAST-01`) inserted directly into PostgreSQL to verify upcoming-only filtering and past-event protection.
 
 ### 2. Frontend Setup
@@ -122,7 +122,7 @@ docker compose up --build
   - `tests/auth.test.js` — 9 passed (`register`, `login`, bcrypt hashing, duplicate email `409`, `authenticate` & `requireAdmin`)
   - `tests/events.test.js` — 10 passed (`POST`/`GET`/`GET /search`/`PUT`/`DELETE`, JWT protection, upcoming filter, date/price/text filters, unique `event_code`)
   - `tests/bookings.test.js` — 12 passed (`POST /api/events/:id/book`, concurrent seat locking, past-event & whole-number validation, `POST /api/events/:id/add-seats`, `GET /api/bookings/me`, owner-only pre-start `POST /api/bookings/:id/cancel`)
-  - `tests/seed.test.js` — 2 passed (seeds demo accounts + 6 sample events and verifies idempotency)
+  - `tests/seed.test.js` — 2 passed (seeds demo accounts + 14 sample events and verifies idempotency)
 
 ### Frontend (`cd frontend && npm test && npm run build && npm run lint`)
 

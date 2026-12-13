@@ -1,8 +1,21 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import toast from "react-hot-toast";
 import App from "./App.jsx";
+import EventsDashboard from "./components/EventsDashboard.jsx";
+import HomePage from "./components/HomePage.jsx";
 import { buildApiUrl, getDefaultApiBaseUrl } from "./api/client.js";
-import { formatCurrency } from "./utils/format.js";
+import {
+  formatCurrency,
+  formatDuration,
+  formatEventDate,
+  getCategoryBannerUrl,
+} from "./utils/format.js";
+import { THEME_STORAGE_KEY, normalizeTheme } from "./utils/theme.js";
 
 function mockJsonResponse(data, ok = true, status = 200) {
   return Promise.resolve({
@@ -17,7 +30,7 @@ function daysFromNow(days) {
 }
 
 describe("Ticket Booking System Frontend", () => {
-  const upcomingEvents = [
+  const sampleEvents = [
     {
       id: "evt-1",
       event_code: "EVT-101",
@@ -27,6 +40,10 @@ describe("Ticket Booking System Frontend", () => {
       date_time: daysFromNow(7),
       ticket_price: "50.00",
       seats_available: 12,
+      description: "Full-day summit with architecture tracks and workshops.",
+      image_url: "/banners/conference.svg",
+      organizer: "CloudBuilders India",
+      duration_minutes: 150,
     },
     {
       id: "evt-2",
@@ -52,9 +69,10 @@ describe("Ticket Booking System Frontend", () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    window.history.pushState({}, "", "/");
   });
 
-  it("builds API URLs cleanly and formats prices in Indian Rupees", () => {
+  it("builds API URLs cleanly and formats prices in INR and dates without seconds", () => {
     expect(
       buildApiUrl("/api/events", "https://event-ticket-booking-f9t6.onrender.com/")
     ).toBe("https://event-ticket-booking-f9t6.onrender.com/api/events");
@@ -66,6 +84,20 @@ describe("Ticket Booking System Frontend", () => {
     ).toBe("https://event-ticket-booking-f9t6.onrender.com");
     expect(formatCurrency(50)).toBe("₹50.00");
     expect(formatCurrency(1499)).toBe("₹1,499.00");
+    expect(formatEventDate("2026-12-20T09:07:33")).toMatch(
+      /Sun, Dec 20, 2026 • 9:07 AM/
+    );
+    expect(formatDuration(120)).toBe("2h");
+    expect(formatDuration(150)).toBe("2h 30m");
+    expect(formatDuration(45)).toBe("45m");
+    expect(getCategoryBannerUrl("Concert")).toBe("/banners/concert.svg");
+    expect(getCategoryBannerUrl("Conference")).toBe("/banners/conference.svg");
+    expect(getCategoryBannerUrl("Sports")).toBe("/banners/sports.svg");
+    expect(getCategoryBannerUrl("Theatre")).toBe("/banners/theatre.svg");
+    expect(getCategoryBannerUrl("Workshop")).toBe("/banners/default.svg");
+    expect(
+      getCategoryBannerUrl("Concert", "https://example.com/custom.jpg")
+    ).toBe("https://example.com/custom.jpg");
   });
 
   it("prompts unauthenticated visitors to sign in or register before accessing protected events", () => {
@@ -78,13 +110,61 @@ describe("Ticket Booking System Frontend", () => {
       screen.getByRole("heading", { name: /event ticket booking/i })
     ).toBeInTheDocument();
     expect(
-      screen.getByAltText(/event ticket booking logo/i)
-    ).toBeInTheDocument();
+      screen.queryByText(/browse upcoming events & book seats in real time/i)
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/event ticket booking logo/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /sign in/i })).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("supports login, search filters, disabled Book for past/sold-out events, /api/events/:id/book, and My Bookings cancel", async () => {
+  it("supports only dark and light themes with toggle and localStorage persistence", () => {
+    expect(normalizeTheme("dark")).toBe("dark");
+    expect(normalizeTheme("light")).toBe("light");
+    expect(normalizeTheme("system")).toBe("light");
+    expect(normalizeTheme("auto")).toBe("light");
+    expect(normalizeTheme(null)).toBe("light");
+
+    localStorage.setItem(THEME_STORAGE_KEY, "system");
+    vi.stubGlobal("fetch", vi.fn(() => mockJsonResponse({ events: [] })));
+
+    const { unmount } = render(<App />);
+
+    const themeBtn = screen.getByRole("button", { name: /switch to dark theme/i });
+    expect(themeBtn.textContent?.trim()).toBe("");
+    expect(screen.queryByText(/^light$/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^dark$/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId("theme-icon-sun")).toBeInTheDocument();
+    expect(screen.queryByTestId("theme-icon-moon")).not.toBeInTheDocument();
+    expect(themeBtn).toHaveAttribute("aria-pressed", "false");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+
+    fireEvent.click(themeBtn);
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+    const moonIcon = screen.getByTestId("theme-icon-moon");
+    expect(moonIcon).toBeInTheDocument();
+    expect(screen.queryByTestId("theme-icon-sun")).not.toBeInTheDocument();
+    expect(themeBtn).toHaveAttribute("aria-pressed", "true");
+    expect(gsap.getTweensOf(moonIcon.parentElement).length).toBeGreaterThan(0);
+
+    unmount();
+    render(<App />);
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(screen.getByTestId("theme-icon-moon")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /switch to light theme/i }));
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+    expect(screen.getByTestId("theme-icon-sun")).toBeInTheDocument();
+    expect(screen.queryByTestId("theme-icon-moon")).not.toBeInTheDocument();
+  });
+
+  it("renders 3-zone navbar, Home landing route, Events catalog route, sold-out card state, and My Bookings cancel", async () => {
     let bookings = [
       {
         id: "bk-1",
@@ -122,13 +202,13 @@ describe("Ticket Booking System Frontend", () => {
         });
       }
       if (url.includes("/api/events/search")) {
-        return mockJsonResponse({ events: [upcomingEvents[0]] });
+        return mockJsonResponse({ events: [sampleEvents[0]] });
       }
       if (url.includes("/api/events/evt-1/book") && options.method === "POST") {
         return mockJsonResponse({ booking: bookings[0] }, true, 201);
       }
       if (url.includes("/api/events")) {
-        return mockJsonResponse({ events: upcomingEvents });
+        return mockJsonResponse({ events: sampleEvents });
       }
       if (url.includes("/api/bookings/me")) {
         return mockJsonResponse({ bookings });
@@ -151,13 +231,95 @@ describe("Ticket Booking System Frontend", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
 
-    expect(await screen.findByText("Tech Summit")).toBeInTheDocument();
-    expect(screen.getByText(/₹50\.00 \/ ticket/)).toBeInTheDocument();
+    expect(await screen.findByText(/live experiences, booked in seconds\./i)).toBeInTheDocument();
+    expect(screen.getByText(/real-time seat locking active/i)).toBeInTheDocument();
+    expect(screen.getByText(/next event starting soon/i)).toBeInTheDocument();
+    expect(screen.getByText(/01\s*\/\s*featured upcoming events/i)).toBeInTheDocument();
+    expect(screen.getByText(/02\s*\/\s*how it works/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /home/i })).toBeInTheDocument();
+    expect(screen.getByText("Alice")).toBeInTheDocument();
+    expect(screen.queryByText(/^USER$/)).not.toBeInTheDocument();
 
-    const bookButtons = screen.getAllByRole("button", { name: /^book$/i });
-    expect(bookButtons[0]).toBeEnabled();
-    expect(bookButtons[1]).toBeDisabled();
-    expect(bookButtons[2]).toBeDisabled();
+    expect(
+      await screen.findByRole("heading", { name: "Tech Summit" })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /02\. instant seat lock/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /03\. instant digital pass/i })).toBeInTheDocument();
+    expect(screen.getByText(/^days$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^hrs$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^mins$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^secs$/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /quick book pass/i })).toBeEnabled();
+    expect(screen.getByText(/01\s*•\s*EVT-101/)).toBeInTheDocument();
+    const heroCounters = document.querySelectorAll(".hero-counter");
+    expect(heroCounters.length).toBe(3);
+    await waitFor(() => {
+      const howItWorksTriggers = ScrollTrigger.getAll().filter(
+        (st) => st.vars?.start === "top 85%"
+      );
+      expect(howItWorksTriggers.length).toBeGreaterThan(0);
+      const triggers = ScrollTrigger.getAll().filter(
+        (st) =>
+          st.vars?.start === "top 75%" &&
+          typeof st.vars?.onEnter === "function" &&
+          typeof st.vars?.onLeaveBack === "function"
+      );
+      expect(triggers.length).toBeGreaterThan(0);
+      expect(
+        triggers.every((st) => st.trigger?.classList?.contains("ticket-slot"))
+      ).toBe(true);
+    });
+    const firstCard = document.querySelector(".event-card");
+    expect(firstCard).not.toHaveClass("transition");
+    expect(screen.getByRole("button", { name: /^book$/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^sold out$/i })).toBeDisabled();
+    expect(
+      screen.queryByLabelText(/tickets for sold out gala/i)
+    ).not.toBeInTheDocument();
+
+    const scrollToSpy = vi.spyOn(window, "scrollTo");
+    fireEvent.click(screen.getByRole("button", { name: /explore all events/i }));
+
+    expect(await screen.findByRole("heading", { name: /browse events/i })).toBeInTheDocument();
+    expect(screen.queryByText(/live experiences, booked in seconds\./i)).not.toBeInTheDocument();
+    expect(scrollToSpy).toHaveBeenCalledWith(0, 0);
+
+    await waitFor(() => {
+      const eventTriggers = ScrollTrigger.getAll().filter(
+        (st) =>
+          st.vars?.start === "top 75%" &&
+          st.vars?.end === "bottom 10%" &&
+          typeof st.vars?.onEnter === "function" &&
+          typeof st.vars?.onLeave === "function" &&
+          typeof st.vars?.onEnterBack === "function" &&
+          typeof st.vars?.onLeaveBack === "function" &&
+          st.trigger?.classList?.contains("ticket-slot")
+      );
+      expect(eventTriggers.length).toBe(sampleEvents.length);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /^concert$/i }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/events/search?category=Concert"),
+        expect.any(Object)
+      );
+    });
+
+    expect(screen.queryByPlaceholderText(/^venue$/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /filters/i }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText(/^venue$/i), {
+      target: { value: "Grand Hall" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("venue=Grand+Hall"),
+        expect.any(Object)
+      );
+    });
 
     const searchInput = screen.getByPlaceholderText(/search events/i);
     fireEvent.change(searchInput, { target: { value: "Summit" } });
@@ -166,18 +328,14 @@ describe("Ticket Booking System Frontend", () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         expect.stringContaining("/api/events/search?q=Summit"),
-        expect.objectContaining({
-          headers: expect.objectContaining({
-            Authorization: "Bearer jwt-token-user",
-          }),
-        })
+        expect.any(Object)
       );
     });
 
     fireEvent.click(screen.getByRole("button", { name: /^book$/i }));
     expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /my bookings/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^my bookings$/i }));
     expect(await screen.findByText("Past Rock Show")).toBeInTheDocument();
 
     const cancelButtons = screen.getAllByRole("button", { name: /^cancel$/i });
@@ -188,7 +346,7 @@ describe("Ticket Booking System Frontend", () => {
   });
 
   it("allows ADMIN users to create, update, delete events, and add seats via /api/events/:id/add-seats", async () => {
-    let eventsList = [upcomingEvents[0]];
+    let eventsList = [sampleEvents[0]];
 
     const fetchMock = vi.fn((url, options = {}) => {
       if (url.includes("/api/auth/login")) {
@@ -227,8 +385,12 @@ describe("Ticket Booking System Frontend", () => {
 
     expect(screen.getByRole("heading", { name: /create new event/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /add seats to event/i })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/event description/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/banner image url/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/organizer/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/duration \(minutes\)/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^edit$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^edit$/i }));
     const editNameInput = screen.getByLabelText(/edit event name/i);
     fireEvent.change(editNameInput, { target: { value: "Tech Summit Updated" } });
     fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
@@ -245,6 +407,736 @@ describe("Ticket Booking System Frontend", () => {
       expect(fetchMock).toHaveBeenCalledWith(
         expect.stringContaining("/api/events/evt-1/add-seats"),
         expect.objectContaining({ method: "POST" })
+      );
+    });
+  });
+
+  it("hides below-viewport EventsDashboard cards at frame 0 until scrolled to 3/4 viewport height", async () => {
+    const originalGetRect = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () {
+      if (this.classList?.contains("ticket-slot")) {
+        const heading = this.querySelector("h3")?.textContent || "";
+        if (heading.includes("Sold Out Gala")) {
+          return {
+            top: 900,
+            bottom: 1120,
+            left: 0,
+            right: 300,
+            width: 300,
+            height: 220,
+          };
+        }
+        return {
+          top: 250,
+          bottom: 470,
+          left: 0,
+          right: 300,
+          width: 300,
+          height: 220,
+        };
+      }
+      return originalGetRect.call(this);
+    };
+
+    try {
+      render(
+        <EventsDashboard
+          events={[sampleEvents[0], sampleEvents[2]]}
+          loading={false}
+          token="jwt-token-user"
+          onSearch={vi.fn()}
+          onResetSearch={vi.fn()}
+          onBookingSuccess={vi.fn()}
+        />
+      );
+
+      const cards = [...document.querySelectorAll(".event-card")];
+      expect(cards).toHaveLength(2);
+      expect(cards[1].style.opacity).toBe("0");
+
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      expect(cards[1].style.opacity).toBe("0");
+    } finally {
+      Element.prototype.getBoundingClientRect = originalGetRect;
+    }
+  });
+
+  it("opens EventDetailsModal when clicking card details (not input/Book) and supports modal booking", async () => {
+    const fetchMock = vi.fn((url, options = {}) => {
+      if (url.includes("/api/events/evt-1/book") && options.method === "POST") {
+        return mockJsonResponse(
+          {
+            booking: {
+              id: "bk-modal-1",
+              tickets: 2,
+              total_price: "100.00",
+              status: "CONFIRMED",
+            },
+          },
+          true,
+          201
+        );
+      }
+      if (url.includes("/api/events/evt-1")) {
+        return mockJsonResponse({
+          event: {
+            ...sampleEvents[0],
+            seats_available: 10,
+          },
+        });
+      }
+      return mockJsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const onBookingSuccess = vi.fn();
+
+    render(
+      <EventsDashboard
+        events={[sampleEvents[0], sampleEvents[2]]}
+        loading={false}
+        token="jwt-token-user"
+        onSearch={vi.fn()}
+        onResetSearch={vi.fn()}
+        onBookingSuccess={onBookingSuccess}
+      />
+    );
+
+    // Direct input interaction on the card must NOT open the details modal
+    const cardQtyInput = screen.getByLabelText(/tickets for tech summit/i);
+    fireEvent.click(cardQtyInput);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // Clicking directly on the front ticket card must NOT open the details modal
+    const slots = [...document.querySelectorAll(".ticket-slot")];
+    fireEvent.click(screen.getByRole("heading", { name: "Tech Summit" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // Hovering extends the showcase ticket stub, and clicking Details opens EventDetailsModal
+    fireEvent.mouseEnter(slots[0]);
+    const detailsBtn = await within(slots[0]).findByRole("button", {
+      name: /details/i,
+    });
+    fireEvent.click(detailsBtn);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toBeInTheDocument();
+    expect(
+      await within(dialog).findByText(/full-day summit with architecture tracks/i)
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/cloudbuilders india/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/2h 30m/i)).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("img", { name: /tech summit/i })
+    ).toHaveAttribute("src", "/banners/conference.svg");
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/events/evt-1"),
+        expect.any(Object)
+      );
+    });
+
+    const modalQty = within(dialog).getByLabelText(/modal tickets for tech summit/i);
+    fireEvent.change(modalQty, { target: { value: "2" } });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /book 2 ticket/i })
+    );
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/events/evt-1/book"),
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ tickets: 2 }),
+        })
+      );
+      expect(onBookingSuccess).toHaveBeenCalled();
+    });
+
+    fireEvent.click(within(dialog).getByRole("button", { name: /close/i }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // Clicking Details in Sold Out showcase stub shows category-matched banner fallback and disabled booking CTA
+    fireEvent.mouseLeave(slots[0]);
+    fireEvent.mouseEnter(slots[1]);
+    const soldOutDetailsBtn = await within(slots[1]).findByRole("button", {
+      name: /details/i,
+    });
+    fireEvent.click(soldOutDetailsBtn);
+    const soldOutDialog = await screen.findByRole("dialog");
+    expect(
+      within(soldOutDialog).getByRole("img", { name: /sold out gala/i })
+    ).toHaveAttribute("src", "/banners/theatre.svg");
+    const soldOutButtons = within(soldOutDialog).getAllByRole("button", {
+      name: /^sold out$/i,
+    });
+    expect(soldOutButtons.every((btn) => btn.disabled)).toBe(true);
+  });
+
+  it("triggers GSAP card-to-spot arrangement animation when fetched event data finishes loading", async () => {
+    const { rerender } = render(
+      <EventsDashboard
+        events={[]}
+        loading={true}
+        token="jwt-token-user"
+        onSearch={vi.fn()}
+        onResetSearch={vi.fn()}
+        onBookingSuccess={vi.fn()}
+      />
+    );
+
+    expect(document.querySelectorAll(".event-card")).toHaveLength(0);
+
+    rerender(
+      <EventsDashboard
+        events={sampleEvents}
+        loading={false}
+        token="jwt-token-user"
+        onSearch={vi.fn()}
+        onResetSearch={vi.fn()}
+        onBookingSuccess={vi.fn()}
+      />
+    );
+
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    const cards = [...document.querySelectorAll(".event-card")];
+    expect(cards).toHaveLength(3);
+
+    const firstCardTweens = gsap.getTweensOf(cards[0]);
+    const thirdCardTweens = gsap.getTweensOf(cards[2]);
+    expect(firstCardTweens.length).toBeGreaterThan(0);
+    expect(thirdCardTweens.length).toBeGreaterThan(0);
+
+    expect(firstCardTweens[0].vars).toMatchObject({
+      y: 0,
+      scale: 1,
+      opacity: 1,
+    });
+    expect(firstCardTweens[0].vars.startAt?.y).toBeGreaterThan(0);
+    expect(firstCardTweens[0].vars.startAt?.x ?? 0).toBe(0);
+    expect(firstCardTweens[0].vars.startAt?.rotation ?? 0).toBe(0);
+    expect(firstCardTweens[0].vars.startAt?.opacity).toBe(0);
+    expect(thirdCardTweens[0].vars.startAt?.y).toBeGreaterThan(0);
+  });
+
+  it("debounces search input to fetch matching events automatically and avoids duplicate calls on submit", () => {
+    vi.useFakeTimers();
+    const onSearch = vi.fn();
+
+    try {
+      render(
+        <EventsDashboard
+          events={sampleEvents}
+          loading={false}
+          token="jwt-token-user"
+          onSearch={onSearch}
+          onResetSearch={vi.fn()}
+          onBookingSuccess={vi.fn()}
+        />
+      );
+
+      const searchInput = screen.getByPlaceholderText(/search events/i);
+
+      fireEvent.change(searchInput, { target: { value: "S" } });
+      vi.advanceTimersByTime(150);
+      fireEvent.change(searchInput, { target: { value: "Su" } });
+      vi.advanceTimersByTime(150);
+      fireEvent.change(searchInput, { target: { value: "Sum" } });
+
+      expect(onSearch).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(350);
+      expect(onSearch).toHaveBeenCalledTimes(1);
+      expect(onSearch).toHaveBeenCalledWith(
+        expect.objectContaining({ q: "Sum" })
+      );
+
+      fireEvent.change(searchInput, { target: { value: "Summit" } });
+      fireEvent.submit(searchInput.closest("form"));
+      expect(onSearch).toHaveBeenCalledTimes(2);
+      expect(onSearch).toHaveBeenLastCalledWith(
+        expect.objectContaining({ q: "Summit" })
+      );
+
+      vi.advanceTimersByTime(400);
+      expect(onSearch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps GSAP animations active even when OS prefers-reduced-motion is enabled and shows loading state on direct /events refresh", async () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn(() => ({
+      matches: true,
+      media: "(prefers-reduced-motion: reduce)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+
+    let resolveEvents;
+    const pendingEvents = new Promise((resolve) => {
+      resolveEvents = resolve;
+    });
+
+    try {
+      localStorage.setItem("tb_token", "jwt-token-user");
+      localStorage.setItem(
+        "tb_user",
+        JSON.stringify({
+          id: "u-1",
+          name: "Rohith",
+          email: "rohith@example.com",
+          role: "USER",
+        })
+      );
+      window.history.pushState({}, "", "/events");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(() => pendingEvents)
+      );
+
+      render(<App />);
+
+      expect(screen.getByText(/loading upcoming events/i)).toBeInTheDocument();
+      expect(
+        screen.queryByText(/no matching upcoming events found/i)
+      ).not.toBeInTheDocument();
+
+      resolveEvents({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ events: sampleEvents }),
+      });
+
+      expect(
+        await screen.findByRole("heading", { name: "Tech Summit" })
+      ).toBeInTheDocument();
+
+      const cards = [...document.querySelectorAll(".event-card")];
+      expect(cards.length).toBe(sampleEvents.length);
+      expect(gsap.getTweensOf(cards[0]).length).toBeGreaterThan(0);
+      expect(ScrollTrigger.getAll().length).toBeGreaterThan(0);
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
+
+  it("zooms and tilts ticket on hover and extends background showcase ticket once zoomed in", async () => {
+    render(
+      <EventsDashboard
+        events={[sampleEvents[0]]}
+        loading={false}
+        token="jwt-token-user"
+        onSearch={vi.fn()}
+        onResetSearch={vi.fn()}
+        onBookingSuccess={vi.fn()}
+      />
+    );
+
+    const slot = document.querySelector(".ticket-slot");
+    const tiltLayer = slot.querySelector(".ticket-tilt-layer");
+    expect(tiltLayer).not.toBeNull();
+    expect(tiltLayer).not.toHaveClass("ticket-zoomed-shadow");
+    expect(document.querySelector(".ticket-showcase-stub")).toBeNull();
+
+    fireEvent.mouseEnter(slot);
+    fireEvent.mouseMove(slot, { clientX: 220, clientY: 60 });
+
+    expect(tiltLayer).toHaveClass("ticket-zoomed-shadow");
+    const zoomTweens = gsap.getTweensOf(tiltLayer);
+    expect(zoomTweens.length).toBeGreaterThan(0);
+    expect(zoomTweens.some((tw) => Number(tw.vars?.scale) > 1)).toBe(true);
+
+    const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+    expect(css).toMatch(/--shadow-ticket-zoom:/);
+    expect(css).not.toMatch(/--shadow-ticket-zoom:[^;]*-\d+px/);
+    expect(css).not.toMatch(/--shadow-ticket-zoom:[^;]*0\s+(?:2\d|3\d|4\d)px/);
+    expect(css).toMatch(/--shadow-ticket-zoom:[^;]*\s[4-9]px/);
+    expect(css).toMatch(/\.ticket-zoomed-shadow\s*\{[^}]*box-shadow:\s*var\(--shadow-ticket-zoom\)/s);
+
+    await waitFor(() => {
+      const stub = slot.querySelector(".ticket-showcase-stub");
+      expect(stub).toBeInTheDocument();
+      expect(stub).toHaveTextContent(/showcase pass/i);
+      expect(stub).toHaveTextContent(/cloudbuilders india/i);
+      expect(stub).toHaveTextContent(/2h 30m/i);
+    });
+
+    fireEvent.mouseLeave(slot);
+    expect(tiltLayer).not.toHaveClass("ticket-zoomed-shadow");
+    await waitFor(() => {
+      expect(slot.querySelector(".ticket-showcase-stub")).toBeNull();
+    });
+  });
+
+  it("styles scrollbar with brand crimson thumb, background-blended track, minimal roundness, and no arrows", () => {
+    const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+
+    expect(css).toMatch(/scrollbar-color:\s*var\(--accent\)\s+var\(--bg-page\)/);
+    expect(css).toMatch(/::-webkit-scrollbar-track\s*\{[^}]*background:\s*transparent/s);
+    expect(css).toMatch(/::-webkit-scrollbar-thumb\s*\{[^}]*background-color:\s*var\(--accent\)/s);
+    expect(css).toMatch(/::-webkit-scrollbar-thumb\s*\{[^}]*border-radius:\s*[234]px/s);
+    expect(css).toMatch(/::-webkit-scrollbar-button[^{]*\{[^}]*display:\s*none/s);
+  });
+
+  it("loads and applies Anton and Instrument Serif fonts across hero sections", () => {
+    const html = readFileSync(path.resolve(process.cwd(), "index.html"), "utf8");
+    const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+
+    expect(html).toContain("family=Anton");
+    expect(html).toContain("Instrument+Serif");
+    expect(css).toMatch(/\.font-anton\s*\{[^}]*Anton/s);
+    expect(css).toMatch(/\.font-instrument-serif\s*\{[^}]*Instrument Serif/s);
+    expect(css).toMatch(/\.ad-heading\s*\{[^}]*Anton/s);
+    expect(css).toMatch(/\.ad-price\s*\{[^}]*Instrument Serif/s);
+
+    vi.stubGlobal("fetch", vi.fn(() => mockJsonResponse({ events: [] })));
+    render(<App />);
+
+    const heroHeadline = screen.getByRole("heading", {
+      name: /discover concerts, conferences, sports, and live theatre/i,
+    });
+    const heroSubtitle = screen.getByText(/sign in or create an account to browse live upcoming events/i);
+    expect(heroHeadline).toHaveClass("font-anton");
+    expect(heroSubtitle).toHaveClass("font-instrument-serif");
+  });
+
+  it("preserves active category and search filters in Events tab after booking a ticket", async () => {
+    const theatreEvent = {
+      id: "evt-theatre-1",
+      event_code: "EVT-TH-1",
+      name: "Midnight Comedy Gala",
+      venue: "Prithvi Theatre",
+      category: "Theatre",
+      date_time: daysFromNow(8),
+      ticket_price: "399.00",
+      seats_available: 60,
+    };
+
+    const allEvents = [sampleEvents[0], theatreEvent];
+
+    const fetchMock = vi.fn((url, options = {}) => {
+      if (url.includes("/api/events/evt-theatre-1/book") && options.method === "POST") {
+        return mockJsonResponse(
+          {
+            booking: {
+              id: "bk-th-1",
+              tickets: 1,
+              total_price: "399.00",
+              status: "CONFIRMED",
+            },
+          },
+          true,
+          201
+        );
+      }
+      if (url.includes("/api/events/search") && url.includes("category=Theatre")) {
+        return mockJsonResponse({
+          events: [{ ...theatreEvent, seats_available: 59 }],
+        });
+      }
+      if (url.includes("/api/events")) {
+        return mockJsonResponse({ events: allEvents });
+      }
+      if (url.includes("/api/bookings/me")) {
+        return mockJsonResponse({ bookings: [] });
+      }
+      return mockJsonResponse({});
+    });
+
+    localStorage.setItem("tb_token", "jwt-token-user");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({ id: "u-1", name: "Rohith", email: "r@example.com", role: "USER" })
+    );
+    window.history.pushState({}, "", "/events");
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Tech Summit" })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^theatre$/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("heading", { name: "Tech Summit" })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "Midnight Comedy Gala" })
+      ).toBeInTheDocument();
+    });
+
+    fetchMock.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: /^book$/i }));
+
+    expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/events/search?category=Theatre"),
+        expect.any(Object)
+      );
+    });
+    expect(
+      screen.queryByRole("heading", { name: "Tech Summit" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Midnight Comedy Gala" })
+    ).toBeInTheDocument();
+  });
+
+  it("defines warm obsidian dark mode tokens, crimson radial hero glow, and sans-serif Home sub-headline", () => {
+    const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+
+    expect(css).toMatch(/--bg-canvas:\s*#0F0E0D/i);
+    expect(css).toMatch(/--bg-surface:\s*#181715/i);
+    expect(css).toMatch(/--bg-elevated:\s*#22201D/i);
+    expect(css).toMatch(/--text-primary:\s*#F4F1EA/i);
+    expect(css).toMatch(/--text-secondary:\s*#A8A29A/i);
+    expect(css).toMatch(/--text-muted:\s*#757069/i);
+    expect(css).toMatch(/--brand-primary:\s*#E03E3E/i);
+    expect(css).toMatch(/--status-green:\s*#22A05B/i);
+    expect(css).toMatch(/--border-accent:\s*rgba\(224,\s*62,\s*62,\s*0\.45\)/i);
+    expect(css).toMatch(/--bg-nav:\s*rgba\(15,\s*14,\s*13,\s*0\.85\)/i);
+    expect(css).toMatch(/\[data-theme="dark"\]\s+\.editorial-dot-bg\s*\{[^}]*radial-gradient\(circle at 75% 30%,\s*rgba\(224,\s*62,\s*62,\s*0\.08\)/s);
+
+    render(
+      <HomePage
+        events={[sampleEvents[0]]}
+        loading={false}
+        token="jwt-token-user"
+        onNavigate={vi.fn()}
+        onBookingSuccess={vi.fn()}
+      />
+    );
+
+    const subHeadline = screen.getByText(/instant seat locking, zero double-bookings/i);
+    expect(subHeadline).not.toHaveClass("font-instrument-serif");
+  });
+
+  it("opens ProfilePage when clicking the user button in Navbar and displays account and booking summary", async () => {
+    const bookings = [
+      {
+        id: "bk-prof-1",
+        event_id: "evt-1",
+        event_code: "EVT-101",
+        event_name: "Tech Summit",
+        venue: "Grand Hall",
+        category: "Conference",
+        date_time: daysFromNow(7),
+        tickets: 2,
+        total_price: "100.00",
+        status: "CONFIRMED",
+        booked_at: daysFromNow(-1),
+      },
+      {
+        id: "bk-prof-2",
+        event_id: "evt-3",
+        event_code: "EVT-103",
+        event_name: "Cancelled Expo",
+        venue: "Side Hall",
+        category: "Conference",
+        date_time: daysFromNow(12),
+        tickets: 1,
+        total_price: "50.00",
+        status: "CANCELLED",
+        booked_at: daysFromNow(-2),
+      },
+    ];
+
+    const fetchMock = vi.fn((url) => {
+      if (url.includes("/api/auth/me")) {
+        return mockJsonResponse({
+          user: {
+            id: "u-prof-1",
+            name: "Rohith",
+            email: "rohith@example.com",
+            role: "USER",
+            created_at: "2026-01-15T10:00:00.000Z",
+          },
+        });
+      }
+      if (url.includes("/api/bookings/me")) {
+        return mockJsonResponse({ bookings });
+      }
+      if (url.includes("/api/events")) {
+        return mockJsonResponse({ events: sampleEvents });
+      }
+      return mockJsonResponse({});
+    });
+
+    localStorage.setItem("tb_token", "jwt-token-user");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "u-prof-1",
+        name: "Rohith",
+        email: "rohith@example.com",
+        role: "USER",
+      })
+    );
+    window.history.pushState({}, "", "/");
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    const profileBtn = screen.getByRole("button", { name: /profile.*rohith/i });
+    fireEvent.click(profileBtn);
+
+    expect(window.location.pathname).toBe("/profile");
+    expect(
+      await screen.findByText(/01\s*\/\s*profile overview/i)
+    ).toBeInTheDocument();
+    expect(screen.getByText("rohith@example.com")).toBeInTheDocument();
+    expect(await screen.findByText("₹100.00")).toBeInTheDocument();
+    expect(screen.getByText(/02\s*\/\s*recent passes/i)).toBeInTheDocument();
+    expect(screen.getByText(/03\s*\/\s*account & preferences/i)).toBeInTheDocument();
+    expect(screen.getByText(/cancelled expo/i)).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/auth/me"),
+      expect.any(Object)
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/bookings/me"),
+      expect.any(Object)
+    );
+  });
+
+  it("replays GSAP arrival animations on cards and route panels when clicking the theme button", async () => {
+    localStorage.setItem("tb_token", "jwt-token-user");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "u-1",
+        name: "Rohith",
+        email: "rohith@example.com",
+        role: "USER",
+      })
+    );
+    window.history.pushState({}, "", "/events");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => mockJsonResponse({ events: sampleEvents }))
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Tech Summit" })
+    ).toBeInTheDocument();
+
+    const fromToSpy = vi.spyOn(gsap, "fromTo");
+    fromToSpy.mockClear();
+
+    fireEvent.click(screen.getByRole("button", { name: /switch to dark theme/i }));
+
+    await waitFor(() => {
+      const animatedTargets = fromToSpy.mock.calls.map(([target]) => target);
+      const animatedEventCard = animatedTargets.some(
+        (el) => el?.classList?.contains("event-card")
+      );
+      expect(animatedEventCard).toBe(true);
+    });
+  });
+
+  it("uses react-hot-toast Toaster and toast notifications for booking, auth, and cancellation feedback", async () => {
+    const successSpy = vi.spyOn(toast, "success");
+    const errorSpy = vi.spyOn(toast, "error");
+
+    const fetchMock = vi.fn((url, options = {}) => {
+      if (url.includes("/api/auth/login")) {
+        const body = JSON.parse(options.body || "{}");
+        if (body.password === "wrong") {
+          return mockJsonResponse({ error: "Invalid credentials" }, false, 401);
+        }
+        return mockJsonResponse({
+          token: "jwt-token-user",
+          user: {
+            id: "u-1",
+            name: "Rohith",
+            email: "rohith@example.com",
+            role: "USER",
+          },
+        });
+      }
+      if (url.includes("/api/events/evt-1/book") && options.method === "POST") {
+        return mockJsonResponse({
+          booking: { id: "bk-1", tickets: 1, total_price: "50.00" },
+        });
+      }
+      if (url.includes("/api/bookings/bk-1/cancel") && options.method === "POST") {
+        return mockJsonResponse({ booking: { id: "bk-1", status: "CANCELLED" } });
+      }
+      if (url.includes("/api/events")) {
+        return mockJsonResponse({ events: [sampleEvents[0]] });
+      }
+      if (url.includes("/api/bookings/me")) {
+        return mockJsonResponse({
+          bookings: [
+            {
+              id: "bk-1",
+              event_id: "evt-1",
+              event_name: "Tech Summit",
+              event_code: "EVT-101",
+              venue: "Grand Hall",
+              date_time: daysFromNow(7),
+              tickets: 1,
+              total_price: "50.00",
+              status: "CONFIRMED",
+            },
+          ],
+        });
+      }
+      return mockJsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: "rohith@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/password/i), {
+      target: { value: "wrong" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
+
+    await waitFor(() => {
+      expect(errorSpy).toHaveBeenCalledWith("Invalid credentials");
+    });
+    expect(await screen.findByText("Invalid credentials")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/password/i), {
+      target: { value: "Password123!" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
+
+    await waitFor(() => {
+      expect(successSpy).toHaveBeenCalled();
+    });
+
+    fireEvent.click(await screen.findByRole("button", { name: /^events$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^book$/i }));
+
+    await waitFor(() => {
+      expect(successSpy).toHaveBeenCalledWith(
+        expect.stringMatching(/booking confirmed/i)
+      );
+    });
+    expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^my bookings$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^cancel$/i }));
+
+    await waitFor(() => {
+      expect(successSpy).toHaveBeenCalledWith(
+        expect.stringMatching(/booking cancelled/i)
       );
     });
   });

@@ -22,6 +22,31 @@ const eventBodySchema = z.object({
     .number()
     .int("Seats available must be an integer")
     .min(0, "Seats available cannot be negative"),
+  description: z.string().trim().optional(),
+  image_url: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? null : v),
+    z
+      .string()
+      .trim()
+      .refine(
+        (v) => v.startsWith("/") || /^https?:\/\//i.test(v),
+        "Image URL must be an http(s) URL or relative path"
+      )
+      .nullable()
+      .optional()
+  ),
+  organizer: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.string().trim().min(1).max(120, "Organizer name cannot exceed 120 characters").optional()
+  ),
+  duration_minutes: z.preprocess(
+    (v) => (v === "" || v === null ? undefined : v),
+    z.coerce
+      .number()
+      .int("Duration must be an integer")
+      .min(1, "Duration must be at least 1 minute")
+      .optional()
+  ),
 });
 
 const updateEventSchema = eventBodySchema

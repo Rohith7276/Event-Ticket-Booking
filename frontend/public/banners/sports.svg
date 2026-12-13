@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" fill="none">
+  <defs>
+    <linearGradient id="sportsBg" x1="0" y1="0" x2="960" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141D19"/>
+      <stop offset="55%" stop-color="#1B2A23"/>
+      <stop offset="100%" stop-color="#1E1E1E"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="360" fill="url(#sportsBg)"/>
+  <circle cx="720" cy="180" r="150" stroke="#1B7A43" stroke-opacity="0.45" stroke-width="3"/>
+  <circle cx="720" cy="180" r="95" stroke="#F8F7F2" stroke-opacity="0.16" stroke-width="2"/>
+  <line x1="530" y1="180" x2="910" y2="180" stroke="#F8F7F2" stroke-opacity="0.15" stroke-width="2"/>
+  <path d="M90 260 L260 150 L430 260" stroke="#C82323" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M90 220 L260 110 L430 220" stroke="#1B7A43" stroke-opacity="0.7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <circle cx="260" cy="150" r="10" fill="#C82323"/>
+  <text x="90" y="95" fill="#F8F7F2" fill-opacity="0.9" font-family="system-ui, sans-serif" font-size="18" font-weight="800" letter-spacing="4">STADIUM CHAMPIONSHIP</text>
+</svg>
