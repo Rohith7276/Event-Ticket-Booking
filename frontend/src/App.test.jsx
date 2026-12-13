@@ -718,14 +718,20 @@ describe("Ticket Booking System Frontend", () => {
     const slot = document.querySelector(".ticket-slot");
     const tiltLayer = slot.querySelector(".ticket-tilt-layer");
     expect(tiltLayer).not.toBeNull();
+    expect(tiltLayer).not.toHaveClass("ticket-zoomed-shadow");
     expect(document.querySelector(".ticket-showcase-stub")).toBeNull();
 
     fireEvent.mouseEnter(slot);
     fireEvent.mouseMove(slot, { clientX: 220, clientY: 60 });
 
+    expect(tiltLayer).toHaveClass("ticket-zoomed-shadow");
     const zoomTweens = gsap.getTweensOf(tiltLayer);
     expect(zoomTweens.length).toBeGreaterThan(0);
     expect(zoomTweens.some((tw) => Number(tw.vars?.scale) > 1)).toBe(true);
+
+    const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+    expect(css).toMatch(/--shadow-ticket-zoom:/);
+    expect(css).toMatch(/\.ticket-zoomed-shadow\s*\{[^}]*box-shadow:\s*var\(--shadow-ticket-zoom\)/s);
 
     await waitFor(() => {
       const stub = slot.querySelector(".ticket-showcase-stub");
@@ -736,6 +742,7 @@ describe("Ticket Booking System Frontend", () => {
     });
 
     fireEvent.mouseLeave(slot);
+    expect(tiltLayer).not.toHaveClass("ticket-zoomed-shadow");
     await waitFor(() => {
       expect(slot.querySelector(".ticket-showcase-stub")).toBeNull();
     });
