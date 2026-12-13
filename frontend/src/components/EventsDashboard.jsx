@@ -31,8 +31,6 @@ export default function EventsDashboard({
     ticketCounts,
     setTicketCount,
     bookingEventId,
-    statusMessage,
-    errorMessage,
     handleBook,
   } = useTicketBooking(token, onBookingSuccess);
 
@@ -394,18 +392,6 @@ export default function EventsDashboard({
               </div>
             </form>
           </div>
-        </div>
-      )}
-
-      {statusMessage && (
-        <div className="rounded-xl border border-[var(--border-success)] bg-[var(--bg-success-soft)] px-4 py-3 text-sm font-medium text-[var(--text-success)]">
-          {statusMessage}
-        </div>
-      )}
-
-      {errorMessage && (
-        <div className="rounded-xl border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-4 py-3 text-sm font-medium text-[var(--text-danger)]">
-          {errorMessage}
         </div>
       )}
 

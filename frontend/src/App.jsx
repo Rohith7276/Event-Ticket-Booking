@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import toast, { Toaster } from "react-hot-toast";
 import { apiRequest } from "./api/client.js";
 import ticketLogo from "./assets/ticket-logo.png";
 import { useHeroReveal, usePanelEntrance } from "./hooks/useGsapAnimations.js";
@@ -51,8 +52,6 @@ function App() {
           (initialPath === "/bookings" || initialPath === "/profile")
       )
   );
-  const [apiError, setApiError] = useState("");
-
   const heroRef = useRef(null);
   const routePanelRef = useRef(null);
   const activeSearchFiltersRef = useRef(null);
@@ -104,7 +103,6 @@ function App() {
         return;
       }
       setEventsLoading(true);
-      setApiError("");
       try {
         const path = includePast
           ? "/api/events?includePast=true"
@@ -112,7 +110,7 @@ function App() {
         const data = await apiRequest(path, { token: authToken });
         setEvents(data.events || []);
       } catch (err) {
-        setApiError(err.message);
+        toast.error(err.message);
       } finally {
         setEventsLoading(false);
       }
@@ -140,12 +138,11 @@ function App() {
 
       activeSearchFiltersRef.current = { q, category, venue, from, to, minPrice, maxPrice };
       setEventsLoading(true);
-      setApiError("");
       try {
         const data = await apiRequest(`/api/events/search?${qs}`, { token });
         setEvents(data.events || []);
       } catch (err) {
-        setApiError(err.message);
+        toast.error(err.message);
       } finally {
         setEventsLoading(false);
       }
@@ -163,7 +160,7 @@ function App() {
       const data = await apiRequest("/api/bookings/me", { token: authToken });
       setBookings(data.bookings || []);
     } catch (err) {
-      setApiError(err.message);
+      toast.error(err.message);
     } finally {
       setBookingsLoading(false);
     }
@@ -181,12 +178,11 @@ function App() {
       .then((data) => {
         if (!cancelled) {
           setEvents(data.events || []);
-          setApiError("");
         }
       })
       .catch((err) => {
         if (!cancelled) {
-          setApiError(err.message);
+          toast.error(err.message);
         }
       })
       .finally(() => {
@@ -213,7 +209,7 @@ function App() {
       })
       .catch((err) => {
         if (!cancelled) {
-          setApiError(err.message);
+          toast.error(err.message);
         }
       })
       .finally(() => {
@@ -245,6 +241,7 @@ function App() {
     navigate("/");
     localStorage.removeItem("tb_token");
     localStorage.removeItem("tb_user");
+    toast.success("Signed out.");
   };
 
   const handleUserLoaded = useCallback((freshUser) => {
@@ -261,6 +258,35 @@ function App() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)]">
+      <Toaster
+        position="top-right"
+        gutter={10}
+        containerStyle={{ zIndex: 9999 }}
+        toastOptions={{
+          duration: 3800,
+          style: {
+            background: "var(--bg-surface)",
+            color: "var(--text-primary)",
+            border: "1px solid var(--border-subtle)",
+            borderRadius: "14px",
+            boxShadow: "var(--shadow-card-hover)",
+            fontSize: "0.875rem",
+            fontWeight: "600",
+          },
+          success: {
+            iconTheme: {
+              primary: "var(--status-green)",
+              secondary: "#FFFFFF",
+            },
+          },
+          error: {
+            iconTheme: {
+              primary: "var(--accent)",
+              secondary: "#FFFFFF",
+            },
+          },
+        }}
+      />
       <Navbar
         user={user}
         currentPath={activeRoute}
@@ -271,12 +297,6 @@ function App() {
       />
 
       <main className="mx-auto max-w-6xl px-4 py-8 space-y-6">
-        {apiError && (
-          <div className="rounded-xl border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-4 py-3 text-sm text-[var(--text-danger)]">
-            {apiError}
-          </div>
-        )}
-
         {!user || !token ? (
           <section
             ref={heroRef}

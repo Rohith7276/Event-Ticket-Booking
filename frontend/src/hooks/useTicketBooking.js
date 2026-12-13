@@ -1,15 +1,14 @@
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { apiRequest } from "../api/client.js";
 import { formatCurrency } from "../utils/format.js";
 
 /**
- * Manages per-event ticket quantities, booking submission, and status feedback.
+ * Manages per-event ticket quantities, booking submission, and toast feedback.
  */
 export function useTicketBooking(token, onBookingSuccess) {
   const [ticketCounts, setTicketCounts] = useState({});
   const [bookingEventId, setBookingEventId] = useState(null);
-  const [statusMessage, setStatusMessage] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
 
   const setTicketCount = (eventId, nextCount) => {
     setTicketCounts((prev) => ({
@@ -21,8 +20,6 @@ export function useTicketBooking(token, onBookingSuccess) {
   const handleBook = async (eventId) => {
     const tickets = Number(ticketCounts[eventId] || 1);
     setBookingEventId(eventId);
-    setStatusMessage("");
-    setErrorMessage("");
 
     try {
       const res = await apiRequest(`/api/events/${eventId}/book`, {
@@ -30,14 +27,14 @@ export function useTicketBooking(token, onBookingSuccess) {
         token,
         body: { tickets },
       });
-      setStatusMessage(
+      toast.success(
         `Booking confirmed for ${res.booking.tickets} ticket(s)! Total: ${formatCurrency(
           res.booking.total_price
         )}`
       );
       onBookingSuccess();
     } catch (err) {
-      setErrorMessage(err.message);
+      toast.error(err.message);
     } finally {
       setBookingEventId(null);
     }
@@ -47,8 +44,6 @@ export function useTicketBooking(token, onBookingSuccess) {
     ticketCounts,
     setTicketCount,
     bookingEventId,
-    statusMessage,
-    errorMessage,
     handleBook,
   };
 }

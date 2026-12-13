@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import toast from "react-hot-toast";
 import { apiRequest } from "../api/client.js";
 import { usePanelEntrance, useScrollReveal } from "../hooks/useGsapAnimations.js";
 import { formatCurrency, formatEventDate } from "../utils/format.js";
@@ -56,8 +57,6 @@ export default function AdminPanel({
   const [editForm, setEditForm] = useState(initialEventForm);
   const [seatEventId, setSeatEventId] = useState("");
   const [seatsToAdd, setSeatsToAdd] = useState(10);
-  const [feedback, setFeedback] = useState("");
-  const [error, setError] = useState("");
   const editPanelRef = useRef(null);
   const adminRootRef = useRef(null);
 
@@ -71,8 +70,6 @@ export default function AdminPanel({
 
   const handleCreateEvent = async (e) => {
     e.preventDefault();
-    setFeedback("");
-    setError("");
     try {
       await apiRequest("/api/events", {
         method: "POST",
@@ -80,10 +77,10 @@ export default function AdminPanel({
         body: buildEventPayload(eventForm),
       });
       setEventForm(initialEventForm);
-      setFeedback("Event created successfully.");
+      toast.success("Event created successfully.");
       onRefresh();
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -105,14 +102,10 @@ export default function AdminPanel({
           ? String(ev.duration_minutes)
           : "",
     });
-    setFeedback("");
-    setError("");
   };
 
   const handleUpdateEvent = async (e) => {
     e.preventDefault();
-    setFeedback("");
-    setError("");
     try {
       await apiRequest(`/api/events/${editingId}`, {
         method: "PUT",
@@ -120,10 +113,10 @@ export default function AdminPanel({
         body: buildEventPayload(editForm),
       });
       setEditingId(null);
-      setFeedback("Event updated successfully.");
+      toast.success("Event updated successfully.");
       onRefresh();
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -133,33 +126,29 @@ export default function AdminPanel({
     if (!targetId) {
       return;
     }
-    setFeedback("");
-    setError("");
     try {
       await apiRequest(`/api/events/${targetId}/add-seats`, {
         method: "POST",
         token,
         body: { seats: Number(seatsToAdd) },
       });
-      setFeedback("Seats added successfully.");
+      toast.success("Seats added successfully.");
       onRefresh();
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     }
   };
 
   const handleDeleteEvent = async (id) => {
-    setFeedback("");
-    setError("");
     try {
       await apiRequest(`/api/events/${id}`, { method: "DELETE", token });
       if (editingId === id) {
         setEditingId(null);
       }
-      setFeedback("Event deleted.");
+      toast.success("Event deleted.");
       onRefresh();
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     }
   };
 
@@ -168,17 +157,6 @@ export default function AdminPanel({
       <h2 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
         Admin Panel
       </h2>
-
-      {feedback && (
-        <div className="rounded-xl border border-[var(--border-success)] bg-[var(--bg-success-soft)] px-4 py-3 text-sm font-medium text-[var(--text-success)]">
-          {feedback}
-        </div>
-      )}
-      {error && (
-        <div className="rounded-xl border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-4 py-3 text-sm font-medium text-[var(--text-danger)]">
-          {error}
-        </div>
-      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <form

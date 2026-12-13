@@ -1,4 +1,5 @@
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { apiRequest } from "../api/client.js";
 
 export default function AuthModal({ onClose, onAuthenticated, inline = false }) {
@@ -6,12 +7,10 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
     setSubmitting(true);
 
     try {
@@ -27,12 +26,17 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
         body: { email, password },
       });
 
+      toast.success(
+        mode === "register"
+          ? "Account created! Welcome."
+          : "Signed in successfully."
+      );
       onAuthenticated(data.token, data.user);
       if (onClose) {
         onClose();
       }
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -60,7 +64,6 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
           type="button"
           onClick={() => {
             setMode("login");
-            setError("");
           }}
           className={`rounded-lg py-1.5 text-sm font-semibold transition cursor-pointer ${
             mode === "login"
@@ -74,7 +77,6 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
           type="button"
           onClick={() => {
             setMode("register");
-            setError("");
           }}
           className={`rounded-lg py-1.5 text-sm font-semibold transition cursor-pointer ${
             mode === "register"
@@ -143,12 +145,6 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
             placeholder="At least 6 characters"
           />
         </div>
-
-        {error && (
-          <p className="rounded-xl border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-3 py-2 text-xs text-[var(--text-danger)]">
-            {error}
-          </p>
-        )}
 
         <button
           type="submit"

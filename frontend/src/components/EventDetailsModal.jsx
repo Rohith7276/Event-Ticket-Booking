@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import toast from "react-hot-toast";
 import { apiRequest } from "../api/client.js";
 import { usePanelEntrance } from "../hooks/useGsapAnimations.js";
 import {
@@ -21,8 +22,6 @@ export default function EventDetailsModal({
     Math.max(1, Number(initialTicketCount) || 1)
   );
   const [booking, setBooking] = useState(false);
-  const [statusMessage, setStatusMessage] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
   const [failedCustomImage, setFailedCustomImage] = useState(false);
   const panelRef = useRef(null);
 
@@ -76,8 +75,6 @@ export default function EventDetailsModal({
 
   const handleBookFromModal = async () => {
     setBooking(true);
-    setStatusMessage("");
-    setErrorMessage("");
     try {
       const res = await apiRequest(`/api/events/${detail.id}/book`, {
         method: "POST",
@@ -91,14 +88,14 @@ export default function EventDetailsModal({
           Number(prev.seats_available) - Number(res.booking?.tickets ?? safeCount)
         ),
       }));
-      setStatusMessage(
+      toast.success(
         `Booking confirmed for ${res.booking?.tickets ?? safeCount} ticket(s)! Total: ${formatCurrency(
           res.booking?.total_price ?? Number(detail.ticket_price) * safeCount
         )}`
       );
       onBookingSuccess?.();
     } catch (err) {
-      setErrorMessage(err.message);
+      toast.error(err.message);
     } finally {
       setBooking(false);
     }
@@ -217,18 +214,6 @@ export default function EventDetailsModal({
               </span>
             </div>
           </div>
-
-          {statusMessage && (
-            <div className="rounded-xl border border-[var(--border-success)] bg-[var(--bg-success-soft)] px-4 py-3 text-sm font-medium text-[var(--text-success)]">
-              {statusMessage}
-            </div>
-          )}
-
-          {errorMessage && (
-            <div className="rounded-xl border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-4 py-3 text-sm font-medium text-[var(--text-danger)]">
-              {errorMessage}
-            </div>
-          )}
 
           <div className="pt-4 border-t border-dashed border-[var(--border-dashed)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>

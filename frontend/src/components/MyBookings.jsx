@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import toast from "react-hot-toast";
 import { apiRequest } from "../api/client.js";
 import { useScrollReveal } from "../hooks/useGsapAnimations.js";
 import {
@@ -15,7 +16,6 @@ export default function MyBookings({
   onUpdated,
 }) {
   const [cancellingId, setCancellingId] = useState(null);
-  const [error, setError] = useState("");
 
   const listRef = useRef(null);
   const bookingsSignature = bookings.map((b) => `${b.id}:${b.status}`).join(",");
@@ -28,15 +28,15 @@ export default function MyBookings({
 
   const handleCancel = async (bookingId) => {
     setCancellingId(bookingId);
-    setError("");
     try {
       await apiRequest(`/api/bookings/${bookingId}/cancel`, {
         method: "POST",
         token,
       });
+      toast.success("Booking cancelled.");
       onUpdated();
     } catch (err) {
-      setError(err.message);
+      toast.error(err.message);
     } finally {
       setCancellingId(null);
     }
@@ -56,12 +56,6 @@ export default function MyBookings({
           {bookings.length} pass(es)
         </span>
       </div>
-
-      {error && (
-        <div className="rounded-xl border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-4 py-3 text-sm text-[var(--text-danger)]">
-          {error}
-        </div>
-      )}
 
       {bookings.length === 0 ? (
         <div className="surface-card p-8 text-center text-sm text-[var(--text-secondary)]">
