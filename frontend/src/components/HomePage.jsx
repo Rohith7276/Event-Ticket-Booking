@@ -1,5 +1,8 @@
-import { useRef, useState } from "react";
-import { useScrollReveal } from "../hooks/useGsapAnimations.js";
+import { useEffect, useRef, useState } from "react";
+import {
+  useHomeChoreography,
+  useScrollReveal,
+} from "../hooks/useGsapAnimations.js";
 import { useTicketBooking } from "../hooks/useTicketBooking.js";
 import {
   formatCurrency,
@@ -10,6 +13,49 @@ import {
 import EventCard from "./EventCard.jsx";
 import EventDetailsModal from "./EventDetailsModal.jsx";
 
+const HOW_IT_WORKS_STEPS = [
+  {
+    index: "01",
+    title: "01. Pick Your Event",
+    body: "Browse live concerts, summits, sports, and theatre shows with real-time seat counts.",
+  },
+  {
+    index: "02",
+    title: "02. Instant Seat Lock",
+    body: "Selected seats are reserved atomically at checkout so nobody snags your spot mid-booking.",
+  },
+  {
+    index: "03",
+    title: "03. Instant Digital Pass",
+    body: "Access your confirmed booking codes immediately under My Bookings.",
+  },
+];
+
+function padTwo(num) {
+  return String(Math.max(0, Math.floor(num))).padStart(2, "0");
+}
+
+function getCountdownParts(dateTime, nowMs) {
+  const diffMs = Math.max(0, new Date(dateTime).getTime() - nowMs);
+  const totalSeconds = Math.floor(diffMs / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hrs = Math.floor((totalSeconds % 86400) / 3600);
+  const mins = Math.floor((totalSeconds % 3600) / 60);
+  const secs = totalSeconds % 60;
+  return {
+    days: padTwo(days),
+    hrs: padTwo(hrs),
+    mins: padTwo(mins),
+    secs: padTwo(secs),
+  };
+}
+
+function estimateCapacity(seatsAvailable) {
+  const seats = Math.max(0, Number(seatsAvailable) || 0);
+  if (seats <= 150) return 150;
+  return Math.ceil(seats / 50) * 50;
+}
+
 export default function HomePage({
   events,
   loading,
@@ -17,8 +63,12 @@ export default function HomePage({
   onNavigate,
   onBookingSuccess,
 }) {
+  const homeRootRef = useRef(null);
+  const ticketPassRef = useRef(null);
   const featuredGridRef = useRef(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
   const {
     ticketCounts,
     setTicketCount,
@@ -27,6 +77,13 @@ export default function HomePage({
     errorMessage,
     handleBook,
   } = useTicketBooking(token, onBookingSuccess);
+
+  useEffect(() => {
+    const intervalId = setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(intervalId);
+  }, []);
 
   const upcomingEvents = events.filter((e) => !isEventStarted(e.date_time));
   const totalOpenSeats = events.reduce(
@@ -42,6 +99,13 @@ export default function HomePage({
     upcomingEvents[0] ||
     null;
 
+  useHomeChoreography(homeRootRef, ticketPassRef, {
+    upcomingCount: upcomingEvents.length,
+    totalOpenSeats,
+    startingPrice: lowestPrice ?? 0,
+    loading,
+  });
+
   useScrollReveal(
     featuredGridRef,
     ".ticket-slot",
@@ -49,118 +113,225 @@ export default function HomePage({
     loading ? "" : featuredEvents.map((e) => e.id).join(",")
   );
 
+  const countdown = nextUpEvent
+    ? getCountdownParts(nextUpEvent.date_time, nowMs)
+    : { days: "00", hrs: "00", mins: "00", secs: "00" };
+  const nextSeats = Math.max(0, Number(nextUpEvent?.seats_available) || 0);
+  const nextCapacity = nextUpEvent ? estimateCapacity(nextSeats) : 150;
+  const availabilityPct = Math.min(
+    100,
+    Math.round((nextSeats / Math.max(1, nextCapacity)) * 100)
+  );
+  const filledBlocks = Math.round((availabilityPct / 100) * 12);
+
   return (
-    <section className="space-y-10">
-      <div className="booking-hero-grid">
-        <div className="ticket-ad-banner">
-          <div className="ad-right flex-1">
-            <span className="ad-badge">LIMITED OFFER</span>
-            <h2 className="ad-heading">Live Experiences, Starting from</h2>
-            <div className="ad-price">
+    <section
+      ref={homeRootRef}
+      className="editorial-dot-bg space-y-12 rounded-3xl p-1 sm:p-3 pb-10"
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center pt-2">
+        <div className="lg:col-span-7 space-y-6">
+          <span className="home-hero-stagger inline-flex items-center gap-2.5 rounded-full border border-[var(--border-editorial)] bg-[var(--bg-surface)] px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-widest text-[var(--text-primary)]">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[var(--text-success)] opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--text-success)]" />
+            </span>
+            Real-Time Seat Locking Active
+          </span>
+
+          <h2 className="home-hero-stagger editorial-headline text-[var(--text-primary)]">
+            Live experiences, booked in seconds.
+          </h2>
+
+          <p className="home-hero-stagger font-instrument-serif text-xl sm:text-2xl text-[var(--text-secondary)] leading-snug max-w-xl">
+            Instant seat locking, zero double-bookings. Tickets starting from{" "}
+            <span className="italic text-[var(--accent)]">
               {lowestPrice !== null ? formatCurrency(lowestPrice) : "—"}
-            </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                className="ad-cta"
-                type="button"
-                onClick={() => onNavigate("/events")}
-              >
-                Explore All Events &rarr;
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate("/bookings")}
-                className="rounded-[10px] border border-[var(--border-input)] bg-[var(--bg-subtle)] px-5 py-3 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
-              >
-                My Bookings
-              </button>
-            </div>
+            </span>
+            .
+          </p>
+
+          <div className="home-hero-stagger flex flex-wrap items-center gap-3">
+            <button
+              className="ad-cta"
+              type="button"
+              onClick={() => onNavigate("/events")}
+            >
+              Explore All Events &rarr;
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate("/bookings")}
+              className="rounded-[10px] border border-[var(--border-editorial)] bg-[var(--bg-surface)] px-5 py-3 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
+            >
+              My Bookings
+            </button>
           </div>
 
-          <div className="w-full sm:w-64 shrink-0 rounded-2xl border border-[var(--border-accent-soft)] bg-[var(--bg-subtle)] p-4 space-y-2.5 z-10 self-center">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--accent)]">
-                Next Event Starting Soon
+          <div className="home-hero-stagger grid grid-cols-3 border-y border-[var(--border-editorial)] divide-x divide-[var(--border-editorial)] py-4">
+            <div className="pr-4">
+              <div className="flex items-baseline gap-1">
+                <span
+                  data-target={upcomingEvents.length}
+                  className="hero-counter font-anton text-2xl sm:text-3xl text-[var(--text-primary)]"
+                >
+                  {upcomingEvents.length}
+                </span>
+              </div>
+              <span className="block font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                Upcoming Events
               </span>
-              <span className="h-2 w-2 rounded-full bg-[var(--text-success)]" />
             </div>
-            {nextUpEvent ? (
-              <>
-                <p className="font-instrument-serif text-lg text-[var(--text-primary)] leading-snug">
-                  {nextUpEvent.name}
-                </p>
-                <p className="text-xs text-[var(--text-secondary)]">{nextUpEvent.venue}</p>
-                <p className="text-xs text-[var(--text-muted)]">
-                  {formatEventDate(nextUpEvent.date_time)}
-                </p>
-                <div className="pt-2 border-t border-dashed border-[var(--border-dashed)] flex items-center justify-between text-xs">
-                  <span className="font-bold text-[var(--accent)]">
-                    {formatCurrency(nextUpEvent.ticket_price)}
-                  </span>
-                  <span className="font-semibold text-[var(--text-success)]">
-                    {nextUpEvent.seats_available} seats left
-                  </span>
-                </div>
-              </>
-            ) : (
-              <p className="text-xs text-[var(--text-secondary)]">
-                New upcoming shows and conferences are added regularly.
-              </p>
-            )}
+
+            <div className="px-4">
+              <div className="flex items-baseline gap-1">
+                <span
+                  data-target={totalOpenSeats}
+                  data-locale="true"
+                  className="hero-counter font-anton text-2xl sm:text-3xl text-[var(--text-success)]"
+                >
+                  {totalOpenSeats.toLocaleString("en-IN")}
+                </span>
+              </div>
+              <span className="block font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                Open Seats Live
+              </span>
+            </div>
+
+            <div className="pl-4">
+              <div className="flex items-baseline gap-0.5 text-2xl sm:text-3xl font-instrument-serif italic text-[var(--accent)]">
+                <span>₹</span>
+                <span
+                  data-target={lowestPrice !== null ? Math.round(lowestPrice) : 0}
+                  className="hero-counter"
+                >
+                  {lowestPrice !== null ? Math.round(lowestPrice) : 0}
+                </span>
+              </div>
+              <span className="block font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                Starting Price
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="stats-stack">
-          <div className="stat-card">
-            <div className="stat-content">
-              <span className="stat-label">UPCOMING EVENTS</span>
-              <div className="stat-value font-anton">{upcomingEvents.length}</div>
-              <span className="stat-sub">Live &amp; scheduled</span>
-            </div>
-            <div className="stat-icon-box stat-icon-crimson" aria-hidden="true">
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="var(--accent)"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <rect x="3" y="4" width="18" height="18" rx="3" ry="3" />
-                <line x1="16" y1="2" x2="16" y2="6" />
-                <line x1="8" y1="2" x2="8" y2="6" />
-                <line x1="3" y1="10" x2="21" y2="10" />
-              </svg>
-            </div>
-          </div>
+        <div
+          className="lg:col-span-5"
+          style={{ perspective: "900px" }}
+        >
+          <div
+            ref={ticketPassRef}
+            style={{ transformStyle: "preserve-3d" }}
+            className="hero-ticket-pass surface-card relative overflow-hidden border border-[var(--border-editorial)] bg-[var(--bg-surface)] p-6 space-y-5"
+          >
+            <div className="absolute inset-x-0 top-0 h-[3px] bg-[var(--accent)]" />
 
-          <div className="stat-card">
-            <div className="stat-content">
-              <span className="stat-label">OPEN SEATS</span>
-              <div className="stat-value stat-value-green font-anton">
-                {totalOpenSeats.toLocaleString("en-IN")}
-              </div>
-              <span className="stat-sub">Available to book</span>
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--accent)]">
+                <span className="h-2 w-2 rounded-full bg-[var(--text-success)]" />
+                Next Event Starting Soon
+              </span>
+              <span className="rounded border border-[var(--border-editorial)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+                {nextUpEvent?.event_code || "LIVE PASS"}
+              </span>
             </div>
-            <div className="stat-icon-box stat-icon-green" aria-hidden="true">
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="var(--text-success)"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3" />
-                <path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H7v-2a2 2 0 0 0-4 0Z" />
-                <path d="M5 18v2" />
-                <path d="M19 18v2" />
-              </svg>
-            </div>
+
+            {nextUpEvent ? (
+              <>
+                <div className="space-y-1">
+                  <p className="font-anton text-2xl tracking-wide text-[var(--text-primary)] leading-tight">
+                    {nextUpEvent.name}
+                  </p>
+                  <p className="text-sm font-medium text-[var(--text-secondary)]">
+                    {nextUpEvent.venue}
+                  </p>
+                  <p className="font-mono text-xs text-[var(--text-muted)]">
+                    {formatEventDate(nextUpEvent.date_time)}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-4 divide-x divide-[var(--border-editorial)] rounded-xl border border-[var(--border-editorial)] bg-[var(--bg-subtle)] text-center">
+                  {[
+                    { value: countdown.days, label: "DAYS" },
+                    { value: countdown.hrs, label: "HRS" },
+                    { value: countdown.mins, label: "MINS" },
+                    { value: countdown.secs, label: "SECS" },
+                  ].map((unit) => (
+                    <div key={unit.label} className="py-2.5 px-1">
+                      <span className="block font-mono text-lg font-extrabold text-[var(--text-primary)]">
+                        {unit.value}
+                      </span>
+                      <span className="block font-mono text-[10px] tracking-widest text-[var(--text-muted)]">
+                        {unit.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="relative pt-4 border-t border-dashed border-[var(--border-dashed)] space-y-3">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-8.5 -top-2.5 h-5 w-5 rounded-full bg-[var(--bg-page)] border border-[var(--border-editorial)]"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-8.5 -top-2.5 h-5 w-5 rounded-full bg-[var(--bg-page)] border border-[var(--border-editorial)]"
+                  />
+
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between font-mono text-[11px]">
+                      <span className="text-[var(--text-muted)]">
+                        SEAT MAP LIVE
+                      </span>
+                      <span className="font-semibold text-[var(--text-success)]">
+                        {nextSeats} / {nextCapacity} seats available
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-12 gap-1" aria-hidden="true">
+                      {Array.from({ length: 12 }).map((_, idx) => (
+                        <span
+                          key={idx}
+                          className={`h-2 rounded-xs ${
+                            idx < filledBlocks
+                              ? "bg-[#1B7A43]"
+                              : "bg-[var(--bg-disabled)]"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <div>
+                      <span className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                        Pass Price
+                      </span>
+                      <span className="font-instrument-serif italic text-2xl text-[var(--accent)]">
+                        {formatCurrency(nextUpEvent.ticket_price)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={
+                        nextSeats <= 0 || bookingEventId === nextUpEvent.id
+                      }
+                      onClick={() => handleBook(nextUpEvent.id)}
+                      className="rounded-[10px] bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] disabled:opacity-50 transition cursor-pointer"
+                    >
+                      {nextSeats <= 0
+                        ? "Sold Out"
+                        : bookingEventId === nextUpEvent.id
+                          ? "Booking..."
+                          : "Quick Book Pass →"}
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <p className="text-sm text-[var(--text-secondary)]">
+                New upcoming shows and conferences are added regularly.
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -177,24 +348,28 @@ export default function HomePage({
         </div>
       )}
 
-      <div className="space-y-4">
+      <div className="space-y-5 pt-2 border-t border-[var(--border-editorial)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
-            Featured Upcoming Events
-          </h2>
+          <div className="flex items-baseline gap-3">
+            <h2 className="font-mono text-xs sm:text-sm font-bold uppercase tracking-widest text-[var(--text-primary)]">
+              01 / FEATURED UPCOMING EVENTS
+            </h2>
+          </div>
           <button
             type="button"
             onClick={() => onNavigate("/events")}
-            className="text-sm font-bold text-[var(--accent)] hover:text-[var(--accent-hover)] transition cursor-pointer"
+            className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)] hover:text-[var(--accent-hover)] transition cursor-pointer"
           >
             View all ({upcomingEvents.length}) &rarr;
           </button>
         </div>
 
         {loading ? (
-          <p className="text-sm text-[var(--text-secondary)]">Loading featured events...</p>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Loading featured events...
+          </p>
         ) : featuredEvents.length === 0 ? (
-          <div className="surface-card p-8 text-center text-sm text-[var(--text-secondary)]">
+          <div className="surface-card border border-[var(--border-editorial)] p-8 text-center text-sm text-[var(--text-secondary)]">
             No upcoming events available right now.
           </div>
         ) : (
@@ -202,10 +377,11 @@ export default function HomePage({
             ref={featuredGridRef}
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
           >
-            {featuredEvents.map((event) => (
+            {featuredEvents.map((event, index) => (
               <EventCard
                 key={event.id}
                 event={event}
+                indexLabel={String(index + 1).padStart(2, "0")}
                 ticketCount={ticketCounts[event.id] ?? 1}
                 onCountChange={(nextCount) => setTicketCount(event.id, nextCount)}
                 isBooking={bookingEventId === event.id}
@@ -215,6 +391,31 @@ export default function HomePage({
             ))}
           </div>
         )}
+      </div>
+
+      <div className="space-y-5 pt-2 border-t border-[var(--border-editorial)]">
+        <h2 className="font-mono text-xs sm:text-sm font-bold uppercase tracking-widest text-[var(--text-primary)]">
+          02 / HOW IT WORKS
+        </h2>
+
+        <div className="how-it-works-strip grid grid-cols-1 md:grid-cols-3 rounded-2xl border border-[var(--border-editorial)] bg-[var(--bg-surface)] divide-y md:divide-y-0 md:divide-x divide-[var(--border-editorial)] overflow-hidden">
+          {HOW_IT_WORKS_STEPS.map((step) => (
+            <div
+              key={step.index}
+              className="how-it-works-item p-6 space-y-2.5"
+            >
+              <span className="inline-block font-mono text-xs font-bold text-[var(--accent)]">
+                {step.index}
+              </span>
+              <h3 className="text-base font-extrabold tracking-tight text-[var(--text-primary)]">
+                {step.title}
+              </h3>
+              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                {step.body}
+              </p>
+            </div>
+          ))}
+        </div>
       </div>
 
       {selectedEvent && (

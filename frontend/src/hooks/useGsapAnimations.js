@@ -156,6 +156,149 @@ export function useScrollReveal(
 }
 
 /**
+ * Choreographs HomePage entrance timeline, metric counters, interactive pass tilt,
+ * and ScrollTrigger staggered reveal for the How It Works strip.
+ */
+export function useHomeChoreography(
+  scopeRef,
+  ticketPassRef,
+  { upcomingCount, totalOpenSeats, startingPrice, loading }
+) {
+  useEffect(() => {
+    if (!scopeRef.current) {
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      const heroItems = scopeRef.current.querySelectorAll(".home-hero-stagger");
+      const heroTl = gsap.timeline();
+      if (heroItems.length > 0) {
+        heroTl.fromTo(
+          heroItems,
+          { y: 24, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: "power3.out",
+            clearProps: "transform",
+          }
+        );
+      }
+
+      if (ticketPassRef?.current) {
+        heroTl.fromTo(
+          ticketPassRef.current,
+          { x: 30, rotation: 1.5, opacity: 0 },
+          {
+            x: 0,
+            rotation: 0,
+            opacity: 1,
+            duration: 0.8,
+            ease: "power3.out",
+          },
+          heroItems.length > 0 ? "-=0.45" : 0
+        );
+      }
+
+      if (!loading) {
+        const counters = scopeRef.current.querySelectorAll(".hero-counter");
+        counters.forEach((el) => {
+          const targetValue = Math.max(0, Math.round(Number(el.dataset.target) || 0));
+          const useLocale = el.dataset.locale === "true";
+          const state = { val: 0 };
+          gsap.to(state, {
+            val: targetValue,
+            duration: 1.2,
+            ease: "power2.out",
+            snap: { val: 1 },
+            onUpdate: () => {
+              const rounded = Math.round(state.val);
+              el.textContent = useLocale
+                ? rounded.toLocaleString("en-IN")
+                : String(rounded);
+            },
+            onComplete: () => {
+              el.textContent = useLocale
+                ? targetValue.toLocaleString("en-IN")
+                : String(targetValue);
+            },
+          });
+        });
+      }
+
+      const howStrip = scopeRef.current.querySelector(".how-it-works-strip");
+      const howItems = scopeRef.current.querySelectorAll(".how-it-works-item");
+      if (howStrip && howItems.length > 0) {
+        gsap.fromTo(
+          howItems,
+          { y: 28, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.6,
+            stagger: 0.12,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: howStrip,
+              start: "top 85%",
+              toggleActions: "play none none reverse",
+            },
+          }
+        );
+      }
+    }, scopeRef);
+
+    const passEl = ticketPassRef?.current;
+    let cleanupTilt;
+    if (passEl) {
+      const quickX = gsap.quickTo(passEl, "rotateX", {
+        duration: 0.25,
+        ease: "power2.out",
+      });
+      const quickY = gsap.quickTo(passEl, "rotateY", {
+        duration: 0.25,
+        ease: "power2.out",
+      });
+
+      const onMove = (e) => {
+        const rect = passEl.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        quickX(Math.max(-4, Math.min(4, -ny * 8)));
+        quickY(Math.max(-4, Math.min(4, nx * 8)));
+      };
+
+      const onLeave = () => {
+        quickX(0);
+        quickY(0);
+      };
+
+      passEl.addEventListener("mousemove", onMove);
+      passEl.addEventListener("mouseleave", onLeave);
+      cleanupTilt = () => {
+        passEl.removeEventListener("mousemove", onMove);
+        passEl.removeEventListener("mouseleave", onLeave);
+      };
+    }
+
+    return () => {
+      cleanupTilt?.();
+      ctx.revert();
+    };
+  }, [
+    scopeRef,
+    ticketPassRef,
+    upcomingCount,
+    totalOpenSeats,
+    startingPrice,
+    loading,
+  ]);
+}
+
+/**
  * Smooth opacity entrance for route containers and modals without shifting scroll geometry.
  */
 export function usePanelEntrance(scopeRef, triggerKey) {

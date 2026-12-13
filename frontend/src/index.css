@@ -28,25 +28,27 @@
   --btn-secondary-bg: #1E1E1E;
   --btn-secondary-text: #F8F7F2;
   --border-subtle: rgba(30, 30, 30, 0.08);
-  --border-card: rgba(30, 30, 30, 0.06);
+  --border-card: rgba(30, 30, 30, 0.1);
+  --border-editorial: rgba(30, 30, 30, 0.1);
+  --editorial-dot: rgba(30, 30, 30, 0.03);
   --border-input: rgba(30, 30, 30, 0.15);
   --border-dashed: rgba(30, 30, 30, 0.15);
   --border-danger: rgba(200, 35, 35, 0.3);
   --border-success: rgba(27, 122, 67, 0.25);
   --border-accent-soft: rgba(200, 35, 35, 0.2);
-  --shadow-card: 0 6px 20px rgba(30, 30, 30, 0.05);
-  --shadow-card-hover: 0 10px 24px rgba(30, 30, 30, 0.09);
+  --shadow-card: 0 1px 2px rgba(30, 30, 30, 0.03);
+  --shadow-card-hover: 0 6px 16px rgba(30, 30, 30, 0.06);
   --shadow-ticket-zoom: 0 28px 68px 6px rgba(200, 35, 35, 0.22), 0 38px 88px 10px rgba(30, 30, 30, 0.24);
   --backdrop: rgba(30, 30, 30, 0.4);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg-page: #121110;
-  --bg-nav: rgba(18, 17, 16, 0.92);
-  --bg-surface: #1E1C1A;
-  --bg-surface-elevated: #262320;
-  --bg-subtle: #161513;
+  --bg-page: #141413;
+  --bg-nav: rgba(20, 20, 19, 0.92);
+  --bg-surface: #1C1C1A;
+  --bg-surface-elevated: #242422;
+  --bg-subtle: #181816;
   --bg-pill: rgba(255, 255, 255, 0.07);
   --bg-hover: rgba(255, 255, 255, 0.08);
   --bg-disabled: rgba(255, 255, 255, 0.09);
@@ -67,14 +69,16 @@
   --btn-secondary-bg: #2E2A27;
   --btn-secondary-text: #F5F3EE;
   --border-subtle: rgba(255, 255, 255, 0.1);
-  --border-card: rgba(255, 255, 255, 0.09);
+  --border-card: rgba(255, 255, 255, 0.1);
+  --border-editorial: rgba(255, 255, 255, 0.1);
+  --editorial-dot: rgba(255, 255, 255, 0.03);
   --border-input: rgba(255, 255, 255, 0.16);
   --border-dashed: rgba(255, 255, 255, 0.16);
   --border-danger: rgba(248, 113, 113, 0.35);
   --border-success: rgba(52, 211, 153, 0.3);
   --border-accent-soft: rgba(220, 56, 56, 0.3);
-  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.38);
-  --shadow-card-hover: 0 12px 28px rgba(0, 0, 0, 0.55);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-card-hover: 0 8px 20px rgba(0, 0, 0, 0.42);
   --shadow-ticket-zoom: 0 32px 72px 8px rgba(220, 56, 56, 0.30), 0 42px 94px 12px rgba(0, 0, 0, 0.78);
   --backdrop: rgba(0, 0, 0, 0.7);
 }
@@ -148,6 +152,19 @@
 
 .font-instrument-serif {
   font-family: "Instrument Serif", Georgia, serif;
+}
+
+.editorial-dot-bg {
+  background-image: radial-gradient(var(--editorial-dot) 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
+}
+
+.editorial-headline {
+  font-family: "Anton", system-ui, -apple-system, sans-serif;
+  font-size: clamp(2.25rem, 4vw, 3.5rem);
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  font-weight: 400;
 }
 
 .theme-input {

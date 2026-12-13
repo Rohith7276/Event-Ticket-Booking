@@ -13,6 +13,7 @@ export default function EventCard({
   onCountChange,
   onBook,
   onSelect,
+  indexLabel,
   isBooking,
 }) {
   const soldOut = event.seats_available <= 0;
@@ -181,11 +182,11 @@ export default function EventCard({
         <article
           ref={tiltRef}
           style={{ transformStyle: "preserve-3d" }}
-          className={`ticket-tilt-layer surface-card relative flex h-full flex-col justify-between p-5 hover:border-[var(--accent)] transition-[box-shadow,border-color] duration-300 ease-out space-y-4 overflow-hidden ${
+          className={`ticket-tilt-layer surface-card relative flex h-full flex-col justify-between p-5 border border-[var(--border-editorial)] hover:border-[var(--accent)] transition-[box-shadow,border-color] duration-300 ease-out space-y-4 overflow-hidden ${
             isZoomed ? "ticket-zoomed-shadow" : ""
           }`}
         >
-          <div className="absolute inset-x-0 top-0 h-1 bg-[var(--accent)]" />
+          <div className="absolute inset-x-0 top-0 h-[3px] bg-[var(--accent)]" />
 
           <div className="space-y-2 pt-1">
             <div className="flex items-center justify-between gap-2">
@@ -193,7 +194,9 @@ export default function EventCard({
                 {event.category}
               </span>
               <span className="text-xs font-mono text-[var(--text-muted)]">
-                {event.event_code}
+                {indexLabel
+                  ? `${indexLabel} • ${event.event_code}`
+                  : event.event_code}
               </span>
             </div>
             <h3 className="text-lg font-bold text-[var(--text-primary)]">
