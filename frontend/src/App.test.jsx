@@ -1214,6 +1214,13 @@ describe("Ticket Booking System Frontend", () => {
 
     const fetchMock = vi.fn((url, options = {}) => {
       if (url.includes("/api/auth/login")) {
+        const body = JSON.parse(options.body || "{}");
+        if (body.email === "user@example.com") {
+          return mockJsonResponse({
+            token: "jwt-token-user",
+            user: { id: "u-1", name: "User", email: "user@example.com", role: "USER" },
+          });
+        }
         return mockJsonResponse({
           token: "jwt-token-admin",
           user: { id: "a-1", name: "Admin", email: "admin@example.com", role: "ADMIN" },
@@ -1255,8 +1262,9 @@ describe("Ticket Booking System Frontend", () => {
       expect(window.location.pathname).toBe("/auth");
     });
 
+    // 1. Standard USER sees Events + Event Started + My Bookings (Cancel Booking), no Admin Panel
     fireEvent.change(screen.getByLabelText(/email/i), {
-      target: { value: "admin@example.com" },
+      target: { value: "user@example.com" },
     });
     fireEvent.change(screen.getByLabelText(/^password$/i), {
       target: { value: "Password123!" },
@@ -1266,6 +1274,9 @@ describe("Ticket Booking System Frontend", () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe("/");
     });
+    expect(
+      screen.queryByRole("button", { name: /^admin panel$/i })
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^events$/i }));
     await waitFor(() => {
@@ -1285,6 +1296,24 @@ describe("Ticket Booking System Frontend", () => {
     expect(
       screen.getByRole("button", { name: /^cancel booking$/i })
     ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /logout/i }));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/auth");
+    });
+
+    // 2. ADMIN logs in: My Bookings & booking buttons are hidden; Admin Panel CRUD works
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: "admin@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: "Password123!" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/");
+    });
 
     fireEvent.click(screen.getByRole("button", { name: /^admin panel$/i }));
     await waitFor(() => {
@@ -1327,5 +1356,74 @@ describe("Ticket Booking System Frontend", () => {
         expect.objectContaining({ method: "DELETE" })
       );
     });
+  });
+
+  it("enforces strict role separation hiding booking controls and My Bookings from ADMIN users", async () => {
+    localStorage.setItem("tb_token", "jwt-token-admin");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "a-1",
+        name: "Admin",
+        email: "admin@example.com",
+        role: "ADMIN",
+      })
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => mockJsonResponse({ events: [sampleEvents[0], sampleEvents[2]] }))
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Tech Summit" })
+    ).toBeInTheDocument();
+
+    // Navbar has Home, Events, Admin Panel — no My Bookings
+    expect(screen.getByRole("button", { name: /^home$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^events$/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^admin panel$/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^my bookings$/i })
+    ).not.toBeInTheDocument();
+
+    // No customer Book / Quick Book Pass controls or quantity inputs rendered for Admin
+    expect(
+      screen.queryByRole("button", { name: /quick book pass/i })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^book$/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/tickets for tech summit/i)
+    ).not.toBeInTheDocument();
+
+    // Card shows Manage Event shortcut and modal shows Manage in Admin Panel instead of booking CTA
+    const manageBtns = screen.getAllByRole("button", { name: /manage event/i });
+    expect(manageBtns.length).toBeGreaterThan(0);
+
+    const slot = screen.getByRole("heading", { name: "Tech Summit" }).closest(".ticket-slot");
+    fireEvent.mouseEnter(slot);
+    fireEvent.click(await within(slot).findByRole("button", { name: /details/i }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).queryByRole("button", { name: /book \d+ ticket/i })
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: /manage in admin panel/i })
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: /manage in admin panel/i })
+    );
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/admin");
+    });
+
+    expect(
+      screen.getByRole("button", { name: /\+ create event/i })
+    ).toBeInTheDocument();
   });
 });
