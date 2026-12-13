@@ -149,11 +149,11 @@ Interactive Swagger UI (OpenAPI 3.0) is available at `/api/docs` (with `/api-doc
 
 ## Screenshots
 
-![Sign In and Create Account Page](image-5.png)
-![Home Dashboard in Light Mode](image-2.png)
-![Event Card 3D Showcase Pass Hover](image-1.png)
-![Browse Events Catalog in Dark Mode](image-3.png)
-![Admin Panel Manage Events in Dark Mode](image-4.png)
+![Sign In and Create Account Page](docs/screenshots/auth-page.png)
+![Home Dashboard in Light Mode](docs/screenshots/home-dashboard-light.png)
+![Event Card 3D Showcase Pass Hover](docs/screenshots/event-card-showcase-hover.png)
+![Browse Events Catalog in Dark Mode](docs/screenshots/browse-events-dark.png)
+![Admin Panel Manage Events in Dark Mode](docs/screenshots/admin-manage-events-dark.png)
 
 ## My AI Usage
 
