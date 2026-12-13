@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import App from "./App.jsx";
 import { buildApiUrl, getDefaultApiBaseUrl } from "./api/client.js";
+import { formatCurrency } from "./utils/format.js";
 
 function mockJsonResponse(data, ok = true, status = 200) {
   return Promise.resolve({
@@ -53,14 +54,18 @@ describe("Ticket Booking System Frontend", () => {
     vi.restoreAllMocks();
   });
 
-  it("builds API URLs cleanly and targets the Render backend for production", () => {
+  it("builds API URLs cleanly and formats prices in Indian Rupees", () => {
     expect(
       buildApiUrl("/api/events", "https://event-ticket-booking-f9t6.onrender.com/")
     ).toBe("https://event-ticket-booking-f9t6.onrender.com/api/events");
     expect(buildApiUrl("/api/events", "")).toBe("/api/events");
-    expect(getDefaultApiBaseUrl({ VITE_API_BASE_URL: "https://event-ticket-booking-f9t6.onrender.com" })).toBe(
-      "https://event-ticket-booking-f9t6.onrender.com"
-    );
+    expect(
+      getDefaultApiBaseUrl({
+        VITE_API_BASE_URL: "https://event-ticket-booking-f9t6.onrender.com",
+      })
+    ).toBe("https://event-ticket-booking-f9t6.onrender.com");
+    expect(formatCurrency(50)).toBe("₹50.00");
+    expect(formatCurrency(1499)).toBe("₹1,499.00");
   });
 
   it("prompts unauthenticated visitors to sign in or register before accessing protected events", () => {
@@ -141,6 +146,7 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
 
     expect(await screen.findByText("Tech Summit")).toBeInTheDocument();
+    expect(screen.getByText(/₹50\.00 \/ ticket/)).toBeInTheDocument();
 
     const bookButtons = screen.getAllByRole("button", { name: /^book$/i });
     expect(bookButtons[0]).toBeEnabled();
