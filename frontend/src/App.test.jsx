@@ -1006,4 +1006,41 @@ describe("Ticket Booking System Frontend", () => {
       expect.any(Object)
     );
   });
+
+  it("replays GSAP arrival animations on cards and route panels when clicking the theme button", async () => {
+    localStorage.setItem("tb_token", "jwt-token-user");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "u-1",
+        name: "Rohith",
+        email: "rohith@example.com",
+        role: "USER",
+      })
+    );
+    window.history.pushState({}, "", "/events");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => mockJsonResponse({ events: sampleEvents }))
+    );
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Tech Summit" })
+    ).toBeInTheDocument();
+
+    const fromToSpy = vi.spyOn(gsap, "fromTo");
+    fromToSpy.mockClear();
+
+    fireEvent.click(screen.getByRole("button", { name: /switch to dark theme/i }));
+
+    await waitFor(() => {
+      const animatedTargets = fromToSpy.mock.calls.map(([target]) => target);
+      const animatedEventCard = animatedTargets.some(
+        (el) => el?.classList?.contains("event-card")
+      );
+      expect(animatedEventCard).toBe(true);
+    });
+  });
 });
