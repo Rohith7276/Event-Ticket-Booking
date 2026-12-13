@@ -22,7 +22,7 @@ async function withTransaction(fn) {
 export async function bookTickets({ userId, eventId, tickets }) {
   return withTransaction(async (client) => {
     const eventRes = await client.query(
-      "SELECT id, ticket_price, seats_available FROM events WHERE id = $1 FOR UPDATE",
+      "SELECT id, date_time, ticket_price, seats_available FROM events WHERE id = $1 FOR UPDATE",
       [eventId]
     );
     if (eventRes.rows.length === 0) {
@@ -30,6 +30,9 @@ export async function bookTickets({ userId, eventId, tickets }) {
     }
 
     const event = eventRes.rows[0];
+    if (new Date(event.date_time) <= new Date()) {
+      throw new AppError("Cannot book tickets for a past event", 400);
+    }
     if (event.seats_available < tickets) {
       throw new AppError("Not enough seats available", 409);
     }
@@ -89,7 +92,7 @@ export async function getUserBookings(userId) {
   return result.rows;
 }
 
-export async function cancelUserBooking({ bookingId, userId, role }) {
+export async function cancelUserBooking({ bookingId, userId }) {
   return withTransaction(async (client) => {
     const bookingRes = await client.query(
       "SELECT * FROM bookings WHERE id = $1 FOR UPDATE",
@@ -100,16 +103,26 @@ export async function cancelUserBooking({ bookingId, userId, role }) {
     }
 
     const booking = bookingRes.rows[0];
-    if (booking.user_id !== userId && role !== "ADMIN") {
+    if (booking.user_id !== userId) {
       throw new AppError("Not authorized to cancel this booking", 403);
     }
     if (booking.status === "CANCELLED") {
       throw new AppError("Booking is already cancelled", 400);
     }
 
-    await client.query("SELECT id FROM events WHERE id = $1 FOR UPDATE", [
-      booking.event_id,
-    ]);
+    const eventRes = await client.query(
+      "SELECT id, date_time FROM events WHERE id = $1 FOR UPDATE",
+      [booking.event_id]
+    );
+    if (
+      eventRes.rows.length > 0 &&
+      new Date(eventRes.rows[0].date_time) <= new Date()
+    ) {
+      throw new AppError(
+        "Cannot cancel booking after the event has started",
+        400
+      );
+    }
 
     const updatedBooking = await client.query(
       "UPDATE bookings SET status = 'CANCELLED' WHERE id = $1 RETURNING *",
