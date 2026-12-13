@@ -57,6 +57,8 @@ export default function AdminPanel({
   const [editForm, setEditForm] = useState(initialEventForm);
   const [seatEventId, setSeatEventId] = useState("");
   const [seatsToAdd, setSeatsToAdd] = useState(10);
+  const [rowSeatCounts, setRowSeatCounts] = useState({});
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const editPanelRef = useRef(null);
   const adminRootRef = useRef(null);
 
@@ -120,9 +122,7 @@ export default function AdminPanel({
     }
   };
 
-  const handleAddSeats = async (e) => {
-    e.preventDefault();
-    const targetId = seatEventId || events[0]?.id;
+  const addSeatsToEvent = async (targetId, seatDelta) => {
     if (!targetId) {
       return;
     }
@@ -130,7 +130,7 @@ export default function AdminPanel({
       await apiRequest(`/api/events/${targetId}/add-seats`, {
         method: "POST",
         token,
-        body: { seats: Number(seatsToAdd) },
+        body: { seats: Number(seatDelta) },
       });
       toast.success("Seats added successfully.");
       onRefresh();
@@ -139,12 +139,19 @@ export default function AdminPanel({
     }
   };
 
+  const handleAddSeats = async (e) => {
+    e.preventDefault();
+    const targetId = seatEventId || events[0]?.id;
+    await addSeatsToEvent(targetId, seatsToAdd);
+  };
+
   const handleDeleteEvent = async (id) => {
     try {
       await apiRequest(`/api/events/${id}`, { method: "DELETE", token });
       if (editingId === id) {
         setEditingId(null);
       }
+      setConfirmDeleteId(null);
       toast.success("Event deleted.");
       onRefresh();
     } catch (err) {
@@ -320,21 +327,37 @@ export default function AdminPanel({
       </div>
 
       {editingId && (
-        <form
-          ref={editPanelRef}
-          onSubmit={handleUpdateEvent}
-          className="surface-card border-[var(--border-accent-soft)] p-5 space-y-4"
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-event-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setEditingId(null);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop)] backdrop-blur-sm p-4"
         >
-          <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-[var(--text-primary)]">Edit Event</h3>
-            <button
-              type="button"
-              onClick={() => setEditingId(null)}
-              className="text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-            >
-              Cancel Edit
-            </button>
-          </div>
+          <form
+            ref={editPanelRef}
+            onSubmit={handleUpdateEvent}
+            className="surface-card w-full max-w-3xl max-h-[90vh] overflow-y-auto border-[var(--border-accent-soft)] p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+              <h3
+                id="edit-event-title"
+                className="text-lg font-bold text-[var(--text-primary)]"
+              >
+                Edit Event
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingId(null)}
+                className="rounded-lg border border-[var(--border-subtle)] px-3 py-1 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                Cancel Edit
+              </button>
+            </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <div>
               <label
@@ -552,11 +575,12 @@ export default function AdminPanel({
           </div>
           <button
             type="submit"
-            className="rounded-xl bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] transition cursor-pointer"
+            className="rounded-xl bg-[#C82323] dark:bg-[#E03E3E] bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] transition cursor-pointer"
           >
             Save Changes
           </button>
         </form>
+        </div>
       )}
 
       <div className="admin-scroll-card surface-card p-5 space-y-3">
@@ -565,39 +589,84 @@ export default function AdminPanel({
           <p className="text-sm text-[var(--text-secondary)]">No events to manage.</p>
         ) : (
           <div className="divide-y divide-[var(--border-subtle)]">
-            {events.map((ev) => (
-              <div
-                key={ev.id}
-                className="flex flex-wrap items-center justify-between py-3 gap-4"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">
-                    {ev.name} ({ev.event_code})
-                  </p>
-                  <p className="text-xs text-[var(--text-secondary)]">
-                    {ev.venue} • {formatEventDate(ev.date_time)} •{" "}
-                    {formatCurrency(ev.ticket_price)} • {ev.seats_available}{" "}
-                    seats
-                  </p>
+            {events.map((ev) => {
+              const rowSeats = rowSeatCounts[ev.id] ?? 10;
+              const isConfirmingDelete = confirmDeleteId === ev.id;
+              return (
+                <div
+                  key={ev.id}
+                  className="flex flex-wrap items-center justify-between py-3 gap-4"
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">
+                      {ev.name} ({ev.event_code})
+                    </p>
+                    <p className="text-xs text-[var(--text-secondary)]">
+                      {ev.venue} • {formatEventDate(ev.date_time)} •{" "}
+                      {formatCurrency(ev.ticket_price)} • {ev.seats_available}{" "}
+                      seats
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        min={1}
+                        aria-label={`Add seats for ${ev.name}`}
+                        value={rowSeats}
+                        onChange={(e) =>
+                          setRowSeatCounts((prev) => ({
+                            ...prev,
+                            [ev.id]: Math.max(1, Number(e.target.value) || 1),
+                          }))
+                        }
+                        className="theme-input w-16 rounded-lg px-2 py-1 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => addSeatsToEvent(ev.id, rowSeats)}
+                        className="rounded-lg border border-[var(--border-input)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[#C82323] dark:hover:text-[#E03E3E] transition cursor-pointer"
+                      >
+                        + Add Seats
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => startEditing(ev)}
+                      className="rounded-lg border border-[var(--border-input)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[#C82323] dark:hover:text-[#E03E3E] transition cursor-pointer"
+                    >
+                      Edit
+                    </button>
+                    {isConfirmingDelete ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteEvent(ev.id)}
+                          className="rounded-lg bg-[#C82323] dark:bg-[#E03E3E] px-2.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 transition cursor-pointer"
+                        >
+                          Confirm Delete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="rounded-lg border border-[var(--border-input)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
+                        >
+                          Keep Event
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(ev.id)}
+                        className="rounded-lg border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-3 py-1.5 text-xs font-semibold text-[#C82323] dark:text-[#E03E3E] hover:bg-[#C82323] dark:hover:bg-[#E03E3E] hover:text-white transition cursor-pointer"
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => startEditing(ev)}
-                    className="rounded-lg border border-[var(--border-input)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteEvent(ev.id)}
-                    className="rounded-lg border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-text)] transition cursor-pointer"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

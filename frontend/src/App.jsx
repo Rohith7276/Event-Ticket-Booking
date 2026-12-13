@@ -1,4 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  BrowserRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import toast, { Toaster } from "react-hot-toast";
 import { apiRequest } from "./api/client.js";
 import { usePanelEntrance } from "./hooks/useGsapAnimations.js";
@@ -13,12 +21,6 @@ import ProfilePage from "./components/ProfilePage.jsx";
 
 const VALID_ROUTES = new Set(["/", "/events", "/bookings", "/admin", "/profile"]);
 
-function getNormalizedPath() {
-  if (typeof window === "undefined") return "/";
-  const path = window.location.pathname || "/";
-  return VALID_ROUTES.has(path) ? path : "/";
-}
-
 function loadStoredAuth() {
   try {
     const token = localStorage.getItem("tb_token") || "";
@@ -30,12 +32,15 @@ function loadStoredAuth() {
   }
 }
 
-function App() {
+function AppRoutes() {
   const initial = loadStoredAuth();
-  const initialPath = getNormalizedPath();
+  const location = useLocation();
+  const routerNavigate = useNavigate();
+  const currentPath = VALID_ROUTES.has(location.pathname)
+    ? location.pathname
+    : "/";
   const [token, setToken] = useState(initial.token);
   const [user, setUser] = useState(initial.user);
-  const [currentPath, setCurrentPath] = useState(initialPath);
   const [theme, setTheme] = useState(loadStoredTheme);
 
   const [events, setEvents] = useState([]);
@@ -48,7 +53,7 @@ function App() {
       Boolean(
         initial.token &&
           initial.user &&
-          (initialPath === "/bookings" || initialPath === "/profile")
+          (currentPath === "/bookings" || currentPath === "/profile")
       )
   );
   const routePanelRef = useRef(null);
@@ -64,14 +69,6 @@ function App() {
     setTheme(normalizeTheme(nextTheme));
   }, []);
 
-  useEffect(() => {
-    const onPopState = () => {
-      setCurrentPath(getNormalizedPath());
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
-
   const navigate = useCallback(
     (nextPath) => {
       const target = VALID_ROUTES.has(nextPath) ? nextPath : "/";
@@ -83,14 +80,11 @@ function App() {
         setBookingsLoading(true);
       }
       if (typeof window !== "undefined") {
-        if (window.location.pathname !== target) {
-          window.history.pushState({}, "", target);
-        }
         window.scrollTo?.(0, 0);
       }
-      setCurrentPath(target);
+      routerNavigate(target);
     },
-    []
+    [routerNavigate]
   );
 
   const fetchEvents = useCallback(
@@ -235,9 +229,9 @@ function App() {
     setUser(null);
     setEvents([]);
     setBookings([]);
-    navigate("/");
     localStorage.removeItem("tb_token");
     localStorage.removeItem("tb_user");
+    routerNavigate("/auth");
     toast.success("Signed out.");
   };
 
@@ -254,7 +248,7 @@ function App() {
     currentPath === "/admin" && user?.role !== "ADMIN" ? "/" : currentPath;
 
   return (
-    <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)]">
+    <div className="min-h-screen bg-[#F8F7F2] dark:bg-[#0F0E0D] bg-[var(--bg-page)] text-[#1E1E1E] dark:text-[#F4F1EA] text-[var(--text-primary)]">
       <Toaster
         position="top-right"
         gutter={10}
@@ -295,84 +289,119 @@ function App() {
 
       <main className="mx-auto max-w-6xl px-4 py-8 space-y-6">
         {!user || !token ? (
-          <AuthPage theme={theme} onAuthenticated={handleAuthenticated} />
+          <Routes>
+            <Route
+              path="/auth"
+              element={
+                <AuthPage theme={theme} onAuthenticated={handleAuthenticated} />
+              }
+            />
+            <Route path="*" element={<Navigate to="/auth" replace />} />
+          </Routes>
         ) : (
           <div ref={routePanelRef}>
-            {activeRoute === "/" && (
-              <HomePage
-                events={events}
-                loading={eventsLoading}
-                token={token}
-                theme={theme}
-                onNavigate={navigate}
-                onBookingSuccess={() => {
-                  fetchEvents(token, false);
-                  fetchBookings(token);
-                }}
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <HomePage
+                    events={events}
+                    loading={eventsLoading}
+                    token={token}
+                    theme={theme}
+                    onNavigate={navigate}
+                    onBookingSuccess={() => {
+                      fetchEvents(token, false);
+                      fetchBookings(token);
+                    }}
+                  />
+                }
               />
-            )}
-
-            {activeRoute === "/events" && (
-              <EventsDashboard
-                events={events}
-                loading={eventsLoading}
-                token={token}
-                theme={theme}
-                onSearch={searchEvents}
-                onResetSearch={() => {
-                  activeSearchFiltersRef.current = null;
-                  fetchEvents(token, false);
-                }}
-                onBookingSuccess={() => {
-                  if (activeSearchFiltersRef.current) {
-                    searchEvents(activeSearchFiltersRef.current);
-                  } else {
-                    fetchEvents(token, false);
-                  }
-                  fetchBookings(token);
-                }}
+              <Route
+                path="/events"
+                element={
+                  <EventsDashboard
+                    events={events}
+                    loading={eventsLoading}
+                    token={token}
+                    theme={theme}
+                    onSearch={searchEvents}
+                    onResetSearch={() => {
+                      activeSearchFiltersRef.current = null;
+                      fetchEvents(token, false);
+                    }}
+                    onBookingSuccess={() => {
+                      if (activeSearchFiltersRef.current) {
+                        searchEvents(activeSearchFiltersRef.current);
+                      } else {
+                        fetchEvents(token, false);
+                      }
+                      fetchBookings(token);
+                    }}
+                  />
+                }
               />
-            )}
-
-            {activeRoute === "/bookings" && (
-              <MyBookings
-                bookings={bookings}
-                loading={bookingsLoading}
-                token={token}
-                theme={theme}
-                onUpdated={() => {
-                  fetchBookings(token);
-                  fetchEvents(token, false);
-                }}
+              <Route
+                path="/bookings"
+                element={
+                  <MyBookings
+                    bookings={bookings}
+                    loading={bookingsLoading}
+                    token={token}
+                    theme={theme}
+                    onUpdated={() => {
+                      fetchBookings(token);
+                      fetchEvents(token, false);
+                    }}
+                  />
+                }
               />
-            )}
-
-            {activeRoute === "/profile" && (
-              <ProfilePage
-                user={user}
-                token={token}
-                bookings={bookings}
-                bookingsLoading={bookingsLoading}
-                theme={theme}
-                onThemeChange={handleThemeChange}
-                onNavigate={navigate}
-                onLogout={handleLogout}
-                onUserLoaded={handleUserLoaded}
+              <Route
+                path="/profile"
+                element={
+                  <ProfilePage
+                    user={user}
+                    token={token}
+                    bookings={bookings}
+                    bookingsLoading={bookingsLoading}
+                    theme={theme}
+                    onThemeChange={handleThemeChange}
+                    onNavigate={navigate}
+                    onLogout={handleLogout}
+                    onUserLoaded={handleUserLoaded}
+                  />
+                }
               />
-            )}
-
-            {activeRoute === "/admin" && user.role === "ADMIN" && (
-              <AdminPanel
-                events={events}
-                token={token}
-                theme={theme}
-                onRefresh={() => fetchEvents(token, true)}
+              <Route
+                path="/admin"
+                element={
+                  user.role === "ADMIN" ? (
+                    <AdminPanel
+                      events={events}
+                      token={token}
+                      theme={theme}
+                      onRefresh={() => fetchEvents(token, true)}
+                    />
+                  ) : (
+                    <Navigate to="/" replace />
+                  )
+                }
               />
-            )}
+              <Route path="/auth" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
           </div>
         )}
       </main>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
+    </BrowserRouter>
   );
 }
 

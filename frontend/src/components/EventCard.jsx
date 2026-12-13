@@ -230,7 +230,7 @@ export default function EventCard({
                 }`}
               >
                 {hasStarted
-                  ? "Started"
+                  ? "Event Started"
                   : soldOut
                     ? "Sold Out"
                     : `${event.seats_available} seats left`}
@@ -243,7 +243,7 @@ export default function EventCard({
                 disabled
                 className="w-full rounded-lg border border-[var(--border-disabled)] bg-[var(--bg-disabled)] px-3 py-2.5 text-sm font-semibold text-[var(--text-muted)] cursor-not-allowed"
               >
-                {hasStarted ? "Started" : "Sold Out"}
+                {hasStarted ? "Event Started" : "Sold Out"}
               </button>
             ) : (
               <div className="flex items-center gap-2">

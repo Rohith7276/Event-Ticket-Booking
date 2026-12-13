@@ -129,7 +129,7 @@ export default function Navbar({
                   onClick={() => onNavigate(item.path)}
                   className={`relative h-full inline-flex items-center text-sm font-semibold whitespace-nowrap transition cursor-pointer border-b-2 ${
                     isActive
-                      ? "border-[var(--accent)] text-[var(--accent)]"
+                      ? "border-[#C82323] dark:border-[#E03E3E] text-[#C82323] dark:text-[#E03E3E]"
                       : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >

@@ -231,7 +231,7 @@ export default function EventDetailsModal({
                 disabled
                 className="rounded-xl bg-[var(--bg-disabled)] px-6 py-2.5 text-sm font-semibold text-[var(--text-muted)] cursor-not-allowed"
               >
-                {hasStarted ? "Started" : "Sold Out"}
+                {hasStarted ? "Event Started" : "Sold Out"}
               </button>
             ) : (
               <div className="flex items-center gap-2.5">
