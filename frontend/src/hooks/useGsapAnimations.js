@@ -105,19 +105,42 @@ export function useScrollReveal(
         items.push({ slot, tween, trigger });
       }
 
+      const revealBottomVisibleItems = () => {
+        const currentVh = window.innerHeight || 768;
+        const docHeight = document.documentElement.scrollHeight || 0;
+        const atPageBottom = window.scrollY + currentVh >= docHeight - 24;
+        if (!atPageBottom) return;
+
+        for (const { slot, tween } of items) {
+          const rect = slot.getBoundingClientRect();
+          const inViewport = rect.top < currentVh && rect.bottom > 0;
+          if (inViewport && tween.paused() && tween.progress() === 0) {
+            tween.delay(0).play();
+          }
+        }
+      };
+
+      window.addEventListener("scroll", revealBottomVisibleItems, {
+        passive: true,
+      });
+
       rafId = requestAnimationFrame(() => {
         ScrollTrigger.refresh();
         const currentVh = window.innerHeight || 768;
+        const docHeight = document.documentElement.scrollHeight || 0;
+        const atPageBottom = window.scrollY + currentVh >= docHeight - 24;
         let inViewIndex = 0;
 
         for (const { slot, tween, trigger } of items) {
           const rect = slot.getBoundingClientRect();
-          const inInitialView =
+          const inUpperView =
             rect.height === 0
               ? true
               : rect.top < currentVh * 0.75 && rect.bottom > currentVh * 0.1;
+          const visibleAtBottom =
+            atPageBottom && rect.top < currentVh && rect.bottom > 0;
 
-          if (inInitialView) {
+          if (inUpperView || visibleAtBottom) {
             const staggerDelay = (inViewIndex % 6) * 0.05;
             inViewIndex += 1;
             tween.eventCallback("onComplete", () => {
@@ -141,6 +164,10 @@ export function useScrollReveal(
         });
         resizeObserver.observe(scopeRef.current);
       }
+
+      return () => {
+        window.removeEventListener("scroll", revealBottomVisibleItems);
+      };
     }, scopeRef);
 
     return () => {

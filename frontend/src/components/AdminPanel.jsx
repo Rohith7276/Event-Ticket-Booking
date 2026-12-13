@@ -767,7 +767,13 @@ export default function AdminPanel({
             No matching events to manage.
           </p>
         ) : (
-          <div className="space-y-4">
+          <div
+            className={
+              totalPages > 1
+                ? "admin-manage-list-wrap min-h-[430px] flex flex-col justify-between gap-4"
+                : "admin-manage-list-wrap space-y-4"
+            }
+          >
             <div
               ref={manageListRef}
               className="divide-y divide-[var(--border-subtle)]"

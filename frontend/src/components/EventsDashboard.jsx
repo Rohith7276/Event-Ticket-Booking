@@ -416,7 +416,13 @@ export default function EventsDashboard({
           No matching upcoming events found.
         </div>
       ) : (
-        <div className="space-y-6">
+        <div
+          className={
+            totalPages > 1
+              ? "events-page-wrap min-h-[540px] flex flex-col justify-between gap-6"
+              : "events-page-wrap space-y-6"
+          }
+        >
           <div
             ref={gridRef}
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
