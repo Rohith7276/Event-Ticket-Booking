@@ -1314,11 +1314,6 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
 
     await waitFor(() => {
-      expect(window.location.pathname).toBe("/");
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: /^admin panel$/i }));
-    await waitFor(() => {
       expect(window.location.pathname).toBe("/admin");
     });
 
@@ -1378,20 +1373,26 @@ describe("Ticket Booking System Frontend", () => {
 
     render(<App />);
 
-    expect(
-      await screen.findByRole("heading", { name: "Tech Summit" })
-    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/admin");
+    });
 
-    // Navbar has Home, Events, Admin Panel — no My Bookings
+    expect(await screen.findByText("Tech Summit")).toBeInTheDocument();
+
+    // Navbar has ONLY Admin Panel — no Home, Events, or My Bookings
     const nav = screen.getByRole("navigation", { name: /primary/i });
-    expect(within(nav).getByRole("button", { name: /^home$/i })).toBeInTheDocument();
-    expect(within(nav).getByRole("button", { name: /^events$/i })).toBeInTheDocument();
+    expect(
+      within(nav).queryByRole("button", { name: /^home$/i })
+    ).not.toBeInTheDocument();
+    expect(
+      within(nav).queryByRole("button", { name: /^events$/i })
+    ).not.toBeInTheDocument();
+    expect(
+      within(nav).queryByRole("button", { name: /^my bookings$/i })
+    ).not.toBeInTheDocument();
     expect(
       within(nav).getByRole("button", { name: /^admin panel$/i })
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /^my bookings$/i })
-    ).not.toBeInTheDocument();
 
     // No customer Book / Quick Book Pass controls or quantity inputs rendered for Admin
     expect(
@@ -1401,29 +1402,6 @@ describe("Ticket Booking System Frontend", () => {
     expect(
       screen.queryByLabelText(/tickets for tech summit/i)
     ).not.toBeInTheDocument();
-
-    // Card shows Manage Event shortcut and modal shows Manage in Admin Panel instead of booking CTA
-    const manageBtns = screen.getAllByRole("button", { name: /manage event/i });
-    expect(manageBtns.length).toBeGreaterThan(0);
-
-    const slot = screen.getByRole("heading", { name: "Tech Summit" }).closest(".ticket-slot");
-    fireEvent.mouseEnter(slot);
-    fireEvent.click(await within(slot).findByRole("button", { name: /details/i }));
-
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).queryByRole("button", { name: /book \d+ ticket/i })
-    ).not.toBeInTheDocument();
-    expect(
-      within(dialog).getByRole("button", { name: /manage in admin panel/i })
-    ).toBeInTheDocument();
-
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: /manage in admin panel/i })
-    );
-    await waitFor(() => {
-      expect(window.location.pathname).toBe("/admin");
-    });
 
     expect(
       screen.getByRole("button", { name: /\+ create event/i })
@@ -1451,18 +1429,9 @@ describe("Ticket Booking System Frontend", () => {
     render(<App />);
 
     expect(
-      await screen.findByRole("heading", { name: "Tech Summit" })
-    ).toBeInTheDocument();
-    // 02 / HOW IT WORKS is hidden for Admin on Home
-    expect(screen.queryByText(/02\s*\/\s*how it works/i)).not.toBeInTheDocument();
-
-    fromToSpy.mockClear();
-    const nav = screen.getByRole("navigation", { name: /primary/i });
-    fireEvent.click(within(nav).getByRole("button", { name: /^admin panel$/i }));
-
-    expect(
       await screen.findByText(/create events, update details, and manage seat inventory/i)
     ).toBeInTheDocument();
+    expect(screen.queryByText(/02\s*\/\s*how it works/i)).not.toBeInTheDocument();
 
     // Summary pills visible
     expect(screen.getByText(/2 total events/i)).toBeInTheDocument();
@@ -1496,5 +1465,56 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.change(filterInput, { target: { value: "Sold Out" } });
     expect(screen.queryByText(/tech summit/i)).not.toBeInTheDocument();
     expect(screen.getByText(/sold out gala/i)).toBeInTheDocument();
+  });
+
+  it("opens read-only EventDetailsModal from View button in Admin Manage Events with Close Preview and Edit Event actions", async () => {
+    localStorage.setItem("tb_token", "jwt-token-admin");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "a-1",
+        name: "Admin",
+        email: "admin@example.com",
+        role: "ADMIN",
+      })
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url) => {
+        if (url.includes("/api/events/evt-1")) {
+          return mockJsonResponse({ event: sampleEvents[0] });
+        }
+        return mockJsonResponse({ events: [sampleEvents[0]] });
+      })
+    );
+
+    render(<App />);
+
+    const viewBtn = await screen.findByRole("button", { name: /^view$/i });
+    fireEvent.click(viewBtn);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Tech Summit")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/full-day summit with architecture tracks/i)
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByLabelText(/modal tickets/i)
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", { name: /book \d+ ticket/i })
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: /close preview/i })
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: /edit event/i })
+    ).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: /edit event/i }));
+    const editDialog = await screen.findByRole("dialog");
+    expect(within(editDialog).getByLabelText(/edit event name/i)).toHaveValue(
+      "Tech Summit"
+    );
   });
 });
