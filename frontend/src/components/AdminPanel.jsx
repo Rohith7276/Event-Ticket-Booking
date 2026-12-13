@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { apiRequest } from "../api/client.js";
-import { useScrollReveal } from "../hooks/useGsapAnimations.js";
+import { useOneTimeListArrival } from "../hooks/useGsapAnimations.js";
 import {
   formatCurrency,
   formatEventDate,
@@ -106,9 +106,8 @@ export default function AdminPanel({
     .map((ev) => `${ev.id}:${ev.seats_available}`)
     .join(",");
 
-  useScrollReveal(
+  useOneTimeListArrival(
     manageListRef,
-    ".admin-manage-slot",
     ".admin-manage-row",
     `${manageSignature}|page:${safePage}|${theme}`
   );

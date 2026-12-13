@@ -183,6 +183,38 @@ export function useScrollReveal(
 }
 
 /**
+ * Plays a one-time staggered arrival animation when a list loads or paginates
+ * (without ScrollTrigger hide/reverse side effects).
+ */
+export function useOneTimeListArrival(scopeRef, rowSelector, triggerKey) {
+  useEffect(() => {
+    if (!scopeRef.current || !triggerKey) {
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      const rows = scopeRef.current.querySelectorAll(rowSelector);
+      if (rows.length > 0) {
+        gsap.fromTo(
+          rows,
+          { y: 14, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.35,
+            stagger: 0.045,
+            ease: "power2.out",
+            clearProps: "transform",
+          }
+        );
+      }
+    }, scopeRef);
+
+    return () => ctx.revert();
+  }, [scopeRef, rowSelector, triggerKey]);
+}
+
+/**
  * Choreographs HomePage entrance timeline, metric counters, interactive pass tilt,
  * and ScrollTrigger staggered reveal for the How It Works strip.
  */
