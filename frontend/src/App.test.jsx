@@ -429,11 +429,11 @@ describe("Ticket Booking System Frontend", () => {
 
       const cards = [...document.querySelectorAll(".event-card")];
       expect(cards).toHaveLength(2);
-      expect(cards[1].style.opacity).toBe("0");
+      expect(cards[1].style.opacity).toBe("0.25");
 
       await new Promise((resolve) => requestAnimationFrame(resolve));
 
-      expect(cards[1].style.opacity).toBe("0");
+      expect(cards[1].style.opacity).toBe("0.25");
     } finally {
       Element.prototype.getBoundingClientRect = originalGetRect;
     }
@@ -571,15 +571,15 @@ describe("Ticket Booking System Frontend", () => {
     expect(thirdCardTweens.length).toBeGreaterThan(0);
 
     expect(firstCardTweens[0].vars).toMatchObject({
-      x: 0,
       y: 0,
       scale: 1,
-      rotation: 0,
       opacity: 1,
     });
-    expect(firstCardTweens[0].vars.startAt?.x).not.toBe(0);
-    expect(thirdCardTweens[0].vars.startAt?.x).not.toBe(0);
-    expect(firstCardTweens[0].vars.startAt?.rotation).not.toBe(0);
+    expect(firstCardTweens[0].vars.startAt?.y).toBeGreaterThan(0);
+    expect(firstCardTweens[0].vars.startAt?.x ?? 0).toBe(0);
+    expect(firstCardTweens[0].vars.startAt?.rotation ?? 0).toBe(0);
+    expect(firstCardTweens[0].vars.startAt?.opacity).toBe(0.25);
+    expect(thirdCardTweens[0].vars.startAt?.y).toBeGreaterThan(0);
   });
 
   it("debounces search input to fetch matching events automatically and avoids duplicate calls on submit", () => {
