@@ -382,10 +382,7 @@ describe("Ticket Booking System Frontend", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
 
-    const adminTab = await screen.findByRole("button", { name: /admin panel/i });
-    fireEvent.click(adminTab);
-
-    expect(screen.getByRole("heading", { name: /create new event/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /create new event/i })).toBeInTheDocument();
     expect(
       screen.queryByRole("heading", { name: /add seats to event/i })
     ).not.toBeInTheDocument();
@@ -1379,20 +1376,13 @@ describe("Ticket Booking System Frontend", () => {
 
     expect(await screen.findByText("Tech Summit")).toBeInTheDocument();
 
-    // Navbar has ONLY Admin Panel — no Home, Events, or My Bookings
-    const nav = screen.getByRole("navigation", { name: /primary/i });
+    // Navbar hides single-tab "Admin Panel" as well as Home, Events, and My Bookings for Admin
     expect(
-      within(nav).queryByRole("button", { name: /^home$/i })
+      screen.queryByRole("navigation", { name: /primary/i })
     ).not.toBeInTheDocument();
     expect(
-      within(nav).queryByRole("button", { name: /^events$/i })
+      screen.queryByRole("button", { name: /^admin panel$/i })
     ).not.toBeInTheDocument();
-    expect(
-      within(nav).queryByRole("button", { name: /^my bookings$/i })
-    ).not.toBeInTheDocument();
-    expect(
-      within(nav).getByRole("button", { name: /^admin panel$/i })
-    ).toBeInTheDocument();
 
     // No customer Book / Quick Book Pass controls or quantity inputs rendered for Admin
     expect(
@@ -1516,5 +1506,78 @@ describe("Ticket Booking System Frontend", () => {
     expect(within(editDialog).getByLabelText(/edit event name/i)).toHaveValue(
       "Tech Summit"
     );
+  });
+
+  it("paginates EventsDashboard and AdminPanel Manage Events, applies GSAP scroll animation on Manage Events rows, and removes Admin Panel navbar tab", async () => {
+    const manyEvents = Array.from({ length: 8 }, (_, idx) => ({
+      ...sampleEvents[0],
+      id: `evt-page-${idx + 1}`,
+      event_code: `EVT-P-${idx + 1}`,
+      name: `Paged Event ${idx + 1}`,
+      date_time: daysFromNow(idx + 2),
+      seats_available: 10 + idx,
+    }));
+
+    // 1. User pagination in EventsDashboard
+    localStorage.setItem("tb_token", "jwt-token-user");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "u-1",
+        name: "Rohith",
+        email: "rohith@example.com",
+        role: "USER",
+      })
+    );
+    window.history.pushState({}, "", "/events");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => mockJsonResponse({ events: manyEvents }))
+    );
+
+    const { unmount } = render(<App />);
+
+    expect(await screen.findByText("Paged Event 1")).toBeInTheDocument();
+    expect(screen.getByText("Paged Event 6")).toBeInTheDocument();
+    expect(screen.queryByText("Paged Event 7")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^next$/i }));
+    expect(await screen.findByText("Paged Event 7")).toBeInTheDocument();
+    expect(screen.getByText("Paged Event 8")).toBeInTheDocument();
+    expect(screen.queryByText("Paged Event 1")).not.toBeInTheDocument();
+
+    unmount();
+    localStorage.clear();
+
+    // 2. Admin pagination + GSAP scroll animation in Manage Events + no Admin Panel tab in navbar
+    localStorage.setItem("tb_token", "jwt-token-admin");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "a-1",
+        name: "Admin",
+        email: "admin@example.com",
+        role: "ADMIN",
+      })
+    );
+    const fromToSpy = vi.spyOn(gsap, "fromTo");
+    render(<App />);
+
+    expect(await screen.findByText("Paged Event 1")).toBeInTheDocument();
+    expect(screen.queryByText("Paged Event 7")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^admin panel$/i })
+    ).not.toBeInTheDocument();
+
+    // Verify GSAP scroll-to-view animation ran on .admin-manage-row
+    const animatedManageRow = fromToSpy.mock.calls.some(
+      ([el, , toVars]) =>
+        el?.classList?.contains("admin-manage-row") && Boolean(toVars?.scrollTrigger)
+    );
+    expect(animatedManageRow).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: /^next$/i }));
+    expect(await screen.findByText("Paged Event 7")).toBeInTheDocument();
+    expect(screen.queryByText("Paged Event 1")).not.toBeInTheDocument();
   });
 });
