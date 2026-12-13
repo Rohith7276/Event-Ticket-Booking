@@ -154,6 +154,9 @@ describe("Ticket Booking System Frontend", () => {
     expect(await screen.findByText("Tech Summit")).toBeInTheDocument();
     expect(screen.getByText(/₹50\.00 \/ ticket/)).toBeInTheDocument();
     expect(screen.getByText(/^upcoming events$/i)).toBeInTheDocument();
+    expect(screen.getByText(/ticket starting from/i)).toBeInTheDocument();
+    expect(screen.getByText(/limited offer/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /book now/i })).toBeInTheDocument();
 
     const bookButtons = screen.getAllByRole("button", { name: /^book$/i });
     expect(bookButtons[0]).toBeEnabled();
