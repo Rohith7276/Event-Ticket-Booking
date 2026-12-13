@@ -73,6 +73,10 @@ A full-stack Event Ticket Booking System built using **Test-Driven Development (
 └── docker-compose.yml
 ```
 
+## Entity Relationship Diagram
+
+![Event Ticket Booking System Entity Relationship Diagram](docs/entity-relationship-diagram.png)
+
 ## Getting Started Locally
 
 ### 1. Backend Setup
