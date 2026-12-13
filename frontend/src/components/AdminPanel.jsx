@@ -11,8 +11,19 @@ const initialEventForm = {
   seats_available: "",
 };
 
+function toDatetimeLocalValue(isoString) {
+  if (!isoString) return "";
+  const date = new Date(isoString);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
+    date.getDate()
+  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 export default function AdminPanel({ events, token, onRefresh }) {
   const [eventForm, setEventForm] = useState(initialEventForm);
+  const [editingId, setEditingId] = useState(null);
+  const [editForm, setEditForm] = useState(initialEventForm);
   const [seatEventId, setSeatEventId] = useState("");
   const [seatsToAdd, setSeatsToAdd] = useState(10);
   const [feedback, setFeedback] = useState("");
@@ -41,6 +52,47 @@ export default function AdminPanel({ events, token, onRefresh }) {
     }
   };
 
+  const startEditing = (ev) => {
+    setEditingId(ev.id);
+    setEditForm({
+      event_code: ev.event_code,
+      name: ev.name,
+      venue: ev.venue,
+      category: ev.category,
+      date_time: toDatetimeLocalValue(ev.date_time),
+      ticket_price: String(ev.ticket_price),
+      seats_available: String(ev.seats_available),
+    });
+    setFeedback("");
+    setError("");
+  };
+
+  const handleUpdateEvent = async (e) => {
+    e.preventDefault();
+    setFeedback("");
+    setError("");
+    try {
+      await apiRequest(`/api/events/${editingId}`, {
+        method: "PUT",
+        token,
+        body: {
+          event_code: editForm.event_code,
+          name: editForm.name,
+          venue: editForm.venue,
+          category: editForm.category,
+          date_time: new Date(editForm.date_time).toISOString(),
+          ticket_price: Number(editForm.ticket_price),
+          seats_available: Number(editForm.seats_available),
+        },
+      });
+      setEditingId(null);
+      setFeedback("Event updated successfully.");
+      onRefresh();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   const handleAddSeats = async (e) => {
     e.preventDefault();
     const targetId = seatEventId || events[0]?.id;
@@ -50,10 +102,10 @@ export default function AdminPanel({ events, token, onRefresh }) {
     setFeedback("");
     setError("");
     try {
-      await apiRequest("/api/add-seats", {
+      await apiRequest(`/api/events/${targetId}/add-seats`, {
         method: "POST",
         token,
-        body: { event_id: targetId, seats: Number(seatsToAdd) },
+        body: { seats: Number(seatsToAdd) },
       });
       setFeedback("Seats added successfully.");
       onRefresh();
@@ -67,6 +119,9 @@ export default function AdminPanel({ events, token, onRefresh }) {
     setError("");
     try {
       await apiRequest(`/api/events/${id}`, { method: "DELETE", token });
+      if (editingId === id) {
+        setEditingId(null);
+      }
       setFeedback("Event deleted.");
       onRefresh();
     } catch (err) {
@@ -209,6 +264,164 @@ export default function AdminPanel({ events, token, onRefresh }) {
         </form>
       </div>
 
+      {editingId && (
+        <form
+          onSubmit={handleUpdateEvent}
+          className="rounded-2xl border border-indigo-500/40 bg-slate-900 p-5 space-y-4"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-bold text-white">Edit Event</h3>
+            <button
+              type="button"
+              onClick={() => setEditingId(null)}
+              className="text-xs text-slate-400 hover:text-white cursor-pointer"
+            >
+              Cancel Edit
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label
+                htmlFor="edit-event-code"
+                className="block text-xs text-slate-400 mb-1"
+              >
+                Edit Event Code
+              </label>
+              <input
+                id="edit-event-code"
+                type="text"
+                required
+                value={editForm.event_code}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, event_code: e.target.value }))
+                }
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="edit-event-name"
+                className="block text-xs text-slate-400 mb-1"
+              >
+                Edit Event Name
+              </label>
+              <input
+                id="edit-event-name"
+                type="text"
+                required
+                value={editForm.name}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, name: e.target.value }))
+                }
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="edit-event-venue"
+                className="block text-xs text-slate-400 mb-1"
+              >
+                Edit Venue
+              </label>
+              <input
+                id="edit-event-venue"
+                type="text"
+                required
+                value={editForm.venue}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, venue: e.target.value }))
+                }
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="edit-event-category"
+                className="block text-xs text-slate-400 mb-1"
+              >
+                Edit Category
+              </label>
+              <input
+                id="edit-event-category"
+                type="text"
+                required
+                value={editForm.category}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, category: e.target.value }))
+                }
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="edit-event-datetime"
+                className="block text-xs text-slate-400 mb-1"
+              >
+                Edit Date & Time
+              </label>
+              <input
+                id="edit-event-datetime"
+                type="datetime-local"
+                required
+                value={editForm.date_time}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, date_time: e.target.value }))
+                }
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="edit-event-price"
+                className="block text-xs text-slate-400 mb-1"
+              >
+                Edit Ticket Price
+              </label>
+              <input
+                id="edit-event-price"
+                type="number"
+                min={0}
+                step="0.01"
+                required
+                value={editForm.ticket_price}
+                onChange={(e) =>
+                  setEditForm((f) => ({ ...f, ticket_price: e.target.value }))
+                }
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="edit-event-seats"
+                className="block text-xs text-slate-400 mb-1"
+              >
+                Edit Seats Available
+              </label>
+              <input
+                id="edit-event-seats"
+                type="number"
+                min={0}
+                required
+                value={editForm.seats_available}
+                onChange={(e) =>
+                  setEditForm((f) => ({
+                    ...f,
+                    seats_available: e.target.value,
+                  }))
+                }
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-500 transition cursor-pointer"
+          >
+            Save Changes
+          </button>
+        </form>
+      )}
+
       <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
         <h3 className="text-lg font-bold text-white">Manage Events</h3>
         {events.length === 0 ? (
@@ -218,24 +431,34 @@ export default function AdminPanel({ events, token, onRefresh }) {
             {events.map((ev) => (
               <div
                 key={ev.id}
-                className="flex items-center justify-between py-3 gap-4"
+                className="flex flex-wrap items-center justify-between py-3 gap-4"
               >
                 <div>
                   <p className="text-sm font-semibold text-white">
                     {ev.name} ({ev.event_code})
                   </p>
                   <p className="text-xs text-slate-400">
-                    {ev.venue} • ${Number(ev.ticket_price).toFixed(2)} •{" "}
+                    {ev.venue} • {new Date(ev.date_time).toLocaleString()} • $
+                    {Number(ev.ticket_price).toFixed(2)} •{" "}
                     {ev.seats_available} seats
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteEvent(ev.id)}
-                  className="rounded-lg border border-rose-500/40 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/15 transition cursor-pointer"
-                >
-                  Delete
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => startEditing(ev)}
+                    className="rounded-lg border border-indigo-500/40 px-3 py-1.5 text-xs font-medium text-indigo-300 hover:bg-indigo-500/15 transition cursor-pointer"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteEvent(ev.id)}
+                    className="rounded-lg border border-rose-500/40 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/15 transition cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             ))}
           </div>

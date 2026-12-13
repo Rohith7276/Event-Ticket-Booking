@@ -41,50 +41,61 @@ export default function MyBookings({ bookings, loading, token, onUpdated }) {
         </div>
       ) : (
         <div className="space-y-3">
-          {bookings.map((booking) => (
-            <div
-              key={booking.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5"
-            >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-white">
-                    {booking.event_name}
-                  </span>
-                  <span className="text-xs font-mono text-slate-400">
-                    ({booking.event_code})
-                  </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      booking.status === "CONFIRMED"
-                        ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                        : "bg-slate-700/50 text-slate-300 border border-slate-600"
-                    }`}
-                  >
-                    {booking.status}
-                  </span>
-                </div>
-                <p className="text-sm text-slate-400">
-                  {booking.venue} • {new Date(booking.date_time).toLocaleString()}
-                </p>
-                <p className="text-xs text-slate-300">
-                  Tickets: <strong>{booking.tickets}</strong> • Total:{" "}
-                  <strong>${Number(booking.total_price).toFixed(2)}</strong>
-                </p>
-              </div>
+          {bookings.map((booking) => {
+            const eventStarted = new Date(booking.date_time) <= new Date();
+            const canCancel = booking.status === "CONFIRMED" && !eventStarted;
 
-              {booking.status === "CONFIRMED" && (
-                <button
-                  type="button"
-                  disabled={cancellingId === booking.id}
-                  onClick={() => handleCancel(booking.id)}
-                  className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-sm font-medium text-rose-300 hover:bg-rose-500/20 disabled:opacity-50 transition cursor-pointer"
-                >
-                  {cancellingId === booking.id ? "Cancelling..." : "Cancel Booking"}
-                </button>
-              )}
-            </div>
-          ))}
+            return (
+              <div
+                key={booking.id}
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-white">
+                      {booking.event_name}
+                    </span>
+                    <span className="text-xs font-mono text-slate-400">
+                      ({booking.event_code})
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        booking.status === "CONFIRMED"
+                          ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                          : "bg-slate-700/50 text-slate-300 border border-slate-600"
+                      }`}
+                    >
+                      {booking.status}
+                    </span>
+                    {eventStarted && booking.status === "CONFIRMED" && (
+                      <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-300 border border-amber-500/30">
+                        Event Started
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-sm text-slate-400">
+                    {booking.venue} •{" "}
+                    {new Date(booking.date_time).toLocaleString()}
+                  </p>
+                  <p className="text-xs text-slate-300">
+                    Tickets: <strong>{booking.tickets}</strong> • Total:{" "}
+                    <strong>${Number(booking.total_price).toFixed(2)}</strong>
+                  </p>
+                </div>
+
+                {canCancel && (
+                  <button
+                    type="button"
+                    disabled={cancellingId === booking.id}
+                    onClick={() => handleCancel(booking.id)}
+                    className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-sm font-medium text-rose-300 hover:bg-rose-500/20 disabled:opacity-50 transition cursor-pointer"
+                  >
+                    {cancellingId === booking.id ? "Cancelling..." : "Cancel"}
+                  </button>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </section>

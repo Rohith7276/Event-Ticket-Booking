@@ -1,14 +1,14 @@
-const RENDER_VERCEL_FALLBACK = "https://event-ticket-booking-sepia.vercel.app";
+const VERCEL_RENDER_FALLBACK = "https://event-ticket-booking-f9t6.onrender.com";
 
-export function getDefaultApiBaseUrl() {
-  if (import.meta.env.VITE_API_BASE_URL !== undefined) {
-    return import.meta.env.VITE_API_BASE_URL;
+export function getDefaultApiBaseUrl(env = import.meta.env) {
+  if (env?.VITE_API_BASE_URL !== undefined) {
+    return env.VITE_API_BASE_URL;
   }
   if (
     typeof window !== "undefined" &&
-    window.location.hostname.endsWith("onrender.com")
+    window.location.hostname.endsWith("vercel.app")
   ) {
-    return RENDER_VERCEL_FALLBACK;
+    return VERCEL_RENDER_FALLBACK;
   }
   return "";
 }
