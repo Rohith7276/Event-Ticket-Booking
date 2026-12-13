@@ -208,10 +208,40 @@
   color: var(--text-muted);
 }
 
+.auth-headline {
+  font-size: clamp(2.2rem, 3.8vw, 3.2rem);
+  letter-spacing: -0.03em;
+  line-height: 1.06;
+}
+
+.auth-card-elevated {
+  background-color: #ffffff;
+  border: 1px solid rgba(30, 30, 30, 0.09);
+  border-top: 3px solid var(--brand-primary);
+  border-radius: 20px;
+  box-shadow: 0 16px 40px rgba(30, 30, 30, 0.07);
+}
+
+[data-theme="dark"] .auth-card-elevated {
+  background-color: #181715;
+  border-color: rgba(244, 241, 234, 0.1);
+  border-top: 3px solid var(--brand-primary);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+}
+
 .theme-input:focus {
   border-color: var(--accent);
   background-color: var(--bg-surface-elevated);
   outline: none;
+}
+
+.auth-input:focus {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px rgba(200, 35, 35, 0.14);
+}
+
+[data-theme="dark"] .auth-input:focus {
+  box-shadow: 0 0 0 3px rgba(224, 62, 62, 0.2);
 }
 
 .booking-hero-grid {

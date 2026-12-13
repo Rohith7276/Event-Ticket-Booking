@@ -251,38 +251,7 @@ export function useHomeChoreography(
     }, scopeRef);
 
     const passEl = ticketPassRef?.current;
-    let cleanupTilt;
-    if (passEl) {
-      const quickX = gsap.quickTo(passEl, "rotateX", {
-        duration: 0.25,
-        ease: "power2.out",
-      });
-      const quickY = gsap.quickTo(passEl, "rotateY", {
-        duration: 0.25,
-        ease: "power2.out",
-      });
-
-      const onMove = (e) => {
-        const rect = passEl.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) return;
-        const nx = (e.clientX - rect.left) / rect.width - 0.5;
-        const ny = (e.clientY - rect.top) / rect.height - 0.5;
-        quickX(Math.max(-4, Math.min(4, -ny * 8)));
-        quickY(Math.max(-4, Math.min(4, nx * 8)));
-      };
-
-      const onLeave = () => {
-        quickX(0);
-        quickY(0);
-      };
-
-      passEl.addEventListener("mousemove", onMove);
-      passEl.addEventListener("mouseleave", onLeave);
-      cleanupTilt = () => {
-        passEl.removeEventListener("mousemove", onMove);
-        passEl.removeEventListener("mouseleave", onLeave);
-      };
-    }
+    const cleanupTilt = attachTicketTilt(passEl, 4);
 
     return () => {
       cleanupTilt?.();
@@ -322,4 +291,123 @@ export function usePanelEntrance(scopeRef, triggerKey) {
 
     return () => ctx.revert();
   }, [scopeRef, triggerKey]);
+}
+
+/**
+ * Attaches a subtle GPU 3D tilt effect on mousemove and resets smoothly on mouseleave.
+ */
+function attachTicketTilt(passEl, maxDeg = 4) {
+  if (!passEl) {
+    return undefined;
+  }
+
+  const quickX = gsap.quickTo(passEl, "rotateX", {
+    duration: 0.25,
+    ease: "power2.out",
+  });
+  const quickY = gsap.quickTo(passEl, "rotateY", {
+    duration: 0.25,
+    ease: "power2.out",
+  });
+
+  const onMove = (e) => {
+    const rect = passEl.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    quickX(Math.max(-maxDeg, Math.min(maxDeg, -ny * maxDeg * 2)));
+    quickY(Math.max(-maxDeg, Math.min(maxDeg, nx * maxDeg * 2)));
+  };
+
+  const onLeave = () => {
+    quickX(0);
+    quickY(0);
+  };
+
+  passEl.addEventListener("mousemove", onMove);
+  passEl.addEventListener("mouseleave", onLeave);
+
+  return () => {
+    passEl.removeEventListener("mousemove", onMove);
+    passEl.removeEventListener("mouseleave", onLeave);
+  };
+}
+
+/**
+ * Staggers AuthPage left pitch columns, right elevated card, and sample ticket 3D hover tilt.
+ */
+export function useAuthChoreography(scopeRef, samplePassRef, theme = "light") {
+  useEffect(() => {
+    if (!scopeRef.current || !theme) {
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      const heroItems = scopeRef.current.querySelectorAll(".auth-hero-stagger");
+      if (heroItems.length > 0) {
+        gsap.fromTo(
+          heroItems,
+          { y: 22, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.65,
+            stagger: 0.09,
+            ease: "power3.out",
+            clearProps: "transform",
+          }
+        );
+      }
+
+      const authCard = scopeRef.current.querySelector(".auth-card-entrance");
+      if (authCard) {
+        gsap.fromTo(
+          authCard,
+          { y: 24, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.7,
+            delay: 0.15,
+            ease: "power3.out",
+            clearProps: "transform",
+          }
+        );
+      }
+    }, scopeRef);
+
+    const cleanupTilt = attachTicketTilt(samplePassRef?.current, 3);
+
+    return () => {
+      cleanupTilt?.();
+      ctx.revert();
+    };
+  }, [scopeRef, samplePassRef, theme]);
+}
+
+/**
+ * Animates AuthModal form inputs smoothly whenever switching between login and register modes.
+ */
+export function useAuthTabTransition(fieldsRef, mode) {
+  useEffect(() => {
+    if (!fieldsRef.current || !mode) {
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        fieldsRef.current,
+        { opacity: 0, y: 8 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.25,
+          ease: "power2.out",
+          clearProps: "transform",
+        }
+      );
+    }, fieldsRef);
+
+    return () => ctx.revert();
+  }, [fieldsRef, mode]);
 }

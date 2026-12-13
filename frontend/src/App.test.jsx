@@ -228,7 +228,7 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.change(screen.getByLabelText(/email/i), {
       target: { value: "alice@example.com" },
     });
-    fireEvent.change(screen.getByLabelText(/password/i), {
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
       target: { value: "Password123!" },
     });
     fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
@@ -377,7 +377,7 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.change(screen.getByLabelText(/email/i), {
       target: { value: "admin@example.com" },
     });
-    fireEvent.change(screen.getByLabelText(/password/i), {
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
       target: { value: "Password123!" },
     });
     fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
@@ -1104,7 +1104,7 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.change(screen.getByLabelText(/email/i), {
       target: { value: "rohith@example.com" },
     });
-    fireEvent.change(screen.getByLabelText(/password/i), {
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
       target: { value: "wrong" },
     });
     fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
@@ -1114,7 +1114,7 @@ describe("Ticket Booking System Frontend", () => {
     });
     expect(await screen.findByText("Invalid credentials")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/password/i), {
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
       target: { value: "Password123!" },
     });
     fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));

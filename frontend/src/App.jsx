@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import { apiRequest } from "./api/client.js";
-import ticketLogo from "./assets/ticket-logo.png";
-import { useHeroReveal, usePanelEntrance } from "./hooks/useGsapAnimations.js";
+import { usePanelEntrance } from "./hooks/useGsapAnimations.js";
 import { applyTheme, loadStoredTheme, normalizeTheme } from "./utils/theme.js";
 import Navbar from "./components/Navbar.jsx";
-import AuthModal from "./components/AuthModal.jsx";
+import AuthPage from "./components/AuthPage.jsx";
 import HomePage from "./components/HomePage.jsx";
 import EventsDashboard from "./components/EventsDashboard.jsx";
 import MyBookings from "./components/MyBookings.jsx";
@@ -52,11 +51,9 @@ function App() {
           (initialPath === "/bookings" || initialPath === "/profile")
       )
   );
-  const heroRef = useRef(null);
   const routePanelRef = useRef(null);
   const activeSearchFiltersRef = useRef(null);
 
-  useHeroReveal(heroRef, !user || !token, theme);
   usePanelEntrance(routePanelRef, user && token ? `${currentPath}:${theme}` : null);
 
   useEffect(() => {
@@ -298,57 +295,7 @@ function App() {
 
       <main className="mx-auto max-w-6xl px-4 py-8 space-y-6">
         {!user || !token ? (
-          <section
-            ref={heroRef}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center py-6"
-          >
-            <div className="lg:col-span-7 space-y-6">
-              <span className="hero-reveal inline-flex items-center gap-2 rounded-full border border-[var(--border-accent-soft)] bg-[var(--bg-danger-soft)] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
-                <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
-                Real-Time Seat Reservations
-              </span>
-              <h2 className="hero-reveal font-anton text-4xl sm:text-6xl tracking-wide text-[var(--text-primary)] leading-[1.06]">
-                Discover concerts, conferences, sports, and live theatre.
-              </h2>
-              <p className="hero-reveal font-instrument-serif text-xl sm:text-2xl text-[var(--text-secondary)] leading-snug max-w-xl">
-                Sign in or create an account to browse live upcoming events,
-                filter by category, venue, date, or price in ₹, and reserve
-                seats with instant confirmation.
-              </p>
-
-              <div className="hero-reveal hero-ticket-float surface-card max-w-md p-5">
-                <div className="flex items-center justify-between gap-4 pb-3 border-b border-dashed border-[var(--border-dashed)]">
-                  <div className="flex items-center gap-2.5">
-                    <img
-                      src={ticketLogo}
-                      alt=""
-                      className="h-6 w-auto object-contain"
-                    />
-                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
-                      Instant Pass
-                    </span>
-                  </div>
-                  <span className="text-xs font-mono text-[var(--text-muted)]">
-                    LIVE SEATS
-                  </span>
-                </div>
-                <div className="pt-3 flex flex-wrap gap-2 text-xs font-medium text-[var(--text-secondary)]">
-                  {["Concert", "Conference", "Sports", "Theatre"].map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-2.5 py-1"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="hero-reveal lg:col-span-5 flex justify-center lg:justify-end">
-              <AuthModal inline onAuthenticated={handleAuthenticated} />
-            </div>
-          </section>
+          <AuthPage theme={theme} onAuthenticated={handleAuthenticated} />
         ) : (
           <div ref={routePanelRef}>
             {activeRoute === "/" && (
