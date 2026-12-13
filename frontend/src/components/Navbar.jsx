@@ -1,3 +1,6 @@
+import { useEffect, useRef } from "react";
+import gsap from "gsap";
+
 export default function Navbar({
   user,
   currentPath,
@@ -7,6 +10,9 @@ export default function Navbar({
   onThemeChange,
 }) {
   const initial = user?.name?.trim()?.[0]?.toUpperCase() || "U";
+  const btnRef = useRef(null);
+  const iconRef = useRef(null);
+  const hasToggledRef = useRef(false);
 
   const navItems = [
     { path: "/", label: "Home" },
@@ -17,6 +23,41 @@ export default function Navbar({
   if (user?.role === "ADMIN") {
     navItems.push({ path: "/admin", label: "Admin Panel" });
   }
+
+  useEffect(() => {
+    if (!hasToggledRef.current) return;
+    hasToggledRef.current = false;
+
+    const ctx = gsap.context(() => {
+      if (iconRef.current) {
+        gsap.fromTo(
+          iconRef.current,
+          { rotate: theme === "dark" ? -110 : 110, scale: 0.45, opacity: 0.3 },
+          {
+            rotate: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.42,
+            ease: "back.out(1.8)",
+          }
+        );
+      }
+      if (btnRef.current) {
+        gsap.fromTo(
+          btnRef.current,
+          { scale: 0.86 },
+          { scale: 1, duration: 0.3, ease: "back.out(2)" }
+        );
+      }
+    });
+
+    return () => ctx.revert();
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    hasToggledRef.current = true;
+    onThemeChange?.(theme === "dark" ? "light" : "dark");
+  };
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-nav)] backdrop-blur">
@@ -100,72 +141,61 @@ export default function Navbar({
         )}
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <div
-            role="group"
-            aria-label="Theme"
-            className="inline-flex items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 shadow-xs"
+          <button
+            ref={btnRef}
+            type="button"
+            onClick={handleToggleTheme}
+            aria-label={
+              theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
+            }
+            aria-pressed={theme === "dark"}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-editorial)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-[border-color,color] duration-200 cursor-pointer"
           >
-            <button
-              type="button"
-              aria-label="Light theme"
-              aria-pressed={theme === "light"}
-              onClick={() => onThemeChange?.("light")}
-              className={`inline-flex items-center gap-1 rounded-full px-2 sm:px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
-                theme === "light"
-                  ? "bg-[var(--accent)] text-[var(--accent-text)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
+            <span
+              ref={iconRef}
+              className="inline-flex items-center justify-center"
             >
-              <svg
-                aria-hidden="true"
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2" />
-                <path d="M12 20v2" />
-                <path d="m4.93 4.93 1.41 1.41" />
-                <path d="m17.66 17.66 1.41 1.41" />
-                <path d="M2 12h2" />
-                <path d="M20 12h2" />
-                <path d="m6.34 17.66-1.41 1.41" />
-                <path d="m19.07 4.93-1.41 1.41" />
-              </svg>
-              <span className="hidden sm:inline">Light</span>
-            </button>
-            <button
-              type="button"
-              aria-label="Dark theme"
-              aria-pressed={theme === "dark"}
-              onClick={() => onThemeChange?.("dark")}
-              className={`inline-flex items-center gap-1 rounded-full px-2 sm:px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
-                theme === "dark"
-                  ? "bg-[var(--accent)] text-[var(--accent-text)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              <svg
-                aria-hidden="true"
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-              </svg>
-              <span className="hidden sm:inline">Dark</span>
-            </button>
-          </div>
+              {theme === "dark" ? (
+                <svg
+                  data-testid="theme-icon-moon"
+                  aria-hidden="true"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                </svg>
+              ) : (
+                <svg
+                  data-testid="theme-icon-sun"
+                  aria-hidden="true"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2" />
+                  <path d="M12 20v2" />
+                  <path d="m4.93 4.93 1.41 1.41" />
+                  <path d="m17.66 17.66 1.41 1.41" />
+                  <path d="M2 12h2" />
+                  <path d="M20 12h2" />
+                  <path d="m6.34 17.66-1.41 1.41" />
+                  <path d="m19.07 4.93-1.41 1.41" />
+                </svg>
+              )}
+            </span>
+          </button>
 
           {user && (
             <>

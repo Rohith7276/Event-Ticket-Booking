@@ -146,7 +146,7 @@ describe("Ticket Booking System Frontend", () => {
     expect(moonIcon).toBeInTheDocument();
     expect(screen.queryByTestId("theme-icon-sun")).not.toBeInTheDocument();
     expect(themeBtn).toHaveAttribute("aria-pressed", "true");
-    expect(gsap.getTweensOf(moonIcon).length).toBeGreaterThan(0);
+    expect(gsap.getTweensOf(moonIcon.parentElement).length).toBeGreaterThan(0);
 
     unmount();
     render(<App />);
