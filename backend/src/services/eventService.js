@@ -42,7 +42,7 @@ export async function listEvents({ includePast = false } = {}) {
   return result.rows;
 }
 
-export async function searchEvents(filters = {}) {
+function buildSearchWhereClause(filters) {
   const conditions = [];
   const params = [];
 
@@ -62,44 +62,36 @@ export async function searchEvents(filters = {}) {
     );
   }
 
-  if (filters.name) {
-    const p = addParam(`%${filters.name}%`);
-    conditions.push(`name ILIKE ${p}`);
+  const textFilters = [
+    ["name", "name"],
+    ["category", "category"],
+    ["venue", "venue"],
+  ];
+  for (const [key, column] of textFilters) {
+    if (filters[key]) {
+      conditions.push(`${column} ILIKE ${addParam(`%${filters[key]}%`)}`);
+    }
   }
 
-  if (filters.category) {
-    const p = addParam(`%${filters.category}%`);
-    conditions.push(`category ILIKE ${p}`);
-  }
-
-  if (filters.venue) {
-    const p = addParam(`%${filters.venue}%`);
-    conditions.push(`venue ILIKE ${p}`);
-  }
-
-  if (filters.from) {
-    const p = addParam(filters.from);
-    conditions.push(`date_time >= ${p}`);
-  }
-
-  if (filters.to) {
-    const p = addParam(filters.to);
-    conditions.push(`date_time <= ${p}`);
-  }
-
-  if (filters.minPrice !== undefined) {
-    const p = addParam(filters.minPrice);
-    conditions.push(`ticket_price >= ${p}`);
-  }
-
-  if (filters.maxPrice !== undefined) {
-    const p = addParam(filters.maxPrice);
-    conditions.push(`ticket_price <= ${p}`);
+  const rangeFilters = [
+    ["from", "date_time", ">="],
+    ["to", "date_time", "<="],
+    ["minPrice", "ticket_price", ">="],
+    ["maxPrice", "ticket_price", "<="],
+  ];
+  for (const [key, column, operator] of rangeFilters) {
+    if (filters[key] !== undefined) {
+      conditions.push(`${column} ${operator} ${addParam(filters[key])}`);
+    }
   }
 
   const whereClause =
     conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+  return { whereClause, params };
+}
 
+export async function searchEvents(filters = {}) {
+  const { whereClause, params } = buildSearchWhereClause(filters);
   const result = await pool.query(
     `SELECT * FROM events ${whereClause} ORDER BY date_time ASC, created_at ASC`,
     params
