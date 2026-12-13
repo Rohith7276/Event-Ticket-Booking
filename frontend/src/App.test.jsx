@@ -4,7 +4,12 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import App from "./App.jsx";
 import EventsDashboard from "./components/EventsDashboard.jsx";
 import { buildApiUrl, getDefaultApiBaseUrl } from "./api/client.js";
-import { formatCurrency, formatEventDate } from "./utils/format.js";
+import {
+  formatCurrency,
+  formatDuration,
+  formatEventDate,
+  getCategoryBannerUrl,
+} from "./utils/format.js";
 import { THEME_STORAGE_KEY, normalizeTheme } from "./utils/theme.js";
 
 function mockJsonResponse(data, ok = true, status = 200) {
@@ -30,6 +35,10 @@ describe("Ticket Booking System Frontend", () => {
       date_time: daysFromNow(7),
       ticket_price: "50.00",
       seats_available: 12,
+      description: "Full-day summit with architecture tracks and workshops.",
+      image_url: "/banners/conference.svg",
+      organizer: "CloudBuilders India",
+      duration_minutes: 150,
     },
     {
       id: "evt-2",
@@ -73,6 +82,17 @@ describe("Ticket Booking System Frontend", () => {
     expect(formatEventDate("2026-12-20T09:07:33")).toMatch(
       /Sun, Dec 20, 2026 • 9:07 AM/
     );
+    expect(formatDuration(120)).toBe("2h");
+    expect(formatDuration(150)).toBe("2h 30m");
+    expect(formatDuration(45)).toBe("45m");
+    expect(getCategoryBannerUrl("Concert")).toBe("/banners/concert.svg");
+    expect(getCategoryBannerUrl("Conference")).toBe("/banners/conference.svg");
+    expect(getCategoryBannerUrl("Sports")).toBe("/banners/sports.svg");
+    expect(getCategoryBannerUrl("Theatre")).toBe("/banners/theatre.svg");
+    expect(getCategoryBannerUrl("Workshop")).toBe("/banners/default.svg");
+    expect(
+      getCategoryBannerUrl("Concert", "https://example.com/custom.jpg")
+    ).toBe("https://example.com/custom.jpg");
   });
 
   it("prompts unauthenticated visitors to sign in or register before accessing protected events", () => {
@@ -341,6 +361,10 @@ describe("Ticket Booking System Frontend", () => {
 
     expect(screen.getByRole("heading", { name: /create new event/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /add seats to event/i })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/event description/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/banner image url/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/organizer/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/duration \(minutes\)/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^edit$/i }));
     const editNameInput = screen.getByLabelText(/edit event name/i);
@@ -412,5 +436,101 @@ describe("Ticket Booking System Frontend", () => {
     } finally {
       Element.prototype.getBoundingClientRect = originalGetRect;
     }
+  });
+
+  it("opens EventDetailsModal when clicking card details (not input/Book) and supports modal booking", async () => {
+    const fetchMock = vi.fn((url, options = {}) => {
+      if (url.includes("/api/events/evt-1/book") && options.method === "POST") {
+        return mockJsonResponse(
+          {
+            booking: {
+              id: "bk-modal-1",
+              tickets: 2,
+              total_price: "100.00",
+              status: "CONFIRMED",
+            },
+          },
+          true,
+          201
+        );
+      }
+      if (url.includes("/api/events/evt-1")) {
+        return mockJsonResponse({
+          event: {
+            ...sampleEvents[0],
+            seats_available: 10,
+          },
+        });
+      }
+      return mockJsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const onBookingSuccess = vi.fn();
+
+    render(
+      <EventsDashboard
+        events={[sampleEvents[0], sampleEvents[2]]}
+        loading={false}
+        token="jwt-token-user"
+        onSearch={vi.fn()}
+        onResetSearch={vi.fn()}
+        onBookingSuccess={onBookingSuccess}
+      />
+    );
+
+    // Direct input interaction on the card must NOT open the details modal
+    const cardQtyInput = screen.getByLabelText(/tickets for tech summit/i);
+    fireEvent.click(cardQtyInput);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // Clicking the card info opens EventDetailsModal and fetches live details
+    fireEvent.click(screen.getByRole("heading", { name: "Tech Summit" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toBeInTheDocument();
+    expect(
+      await screen.findByText(/full-day summit with architecture tracks/i)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/cloudbuilders india/i)).toBeInTheDocument();
+    expect(screen.getByText(/2h 30m/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /tech summit/i })
+    ).toHaveAttribute("src", "/banners/conference.svg");
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/events/evt-1"),
+        expect.any(Object)
+      );
+    });
+
+    const modalQty = screen.getByLabelText(/modal tickets for tech summit/i);
+    fireEvent.change(modalQty, { target: { value: "2" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: /book 2 ticket/i })
+    );
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/events/evt-1/book"),
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ tickets: 2 }),
+        })
+      );
+      expect(onBookingSuccess).toHaveBeenCalled();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /close/i }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // Clicking a Sold Out card shows category-matched banner fallback and disabled booking CTA
+    fireEvent.click(screen.getByRole("heading", { name: "Sold Out Gala" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /sold out gala/i })
+    ).toHaveAttribute("src", "/banners/theatre.svg");
+    const soldOutButtons = screen.getAllByRole("button", { name: /^sold out$/i });
+    expect(soldOutButtons.every((btn) => btn.disabled)).toBe(true);
   });
 });
