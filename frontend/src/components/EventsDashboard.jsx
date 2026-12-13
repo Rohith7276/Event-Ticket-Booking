@@ -36,7 +36,12 @@ export default function EventsDashboard({
   const filterModalRef = useRef(null);
   const eventsSignature = events.map((e) => e.id).join(",");
 
-  useScrollReveal(gridRef, ".event-card", loading ? "" : eventsSignature);
+  useScrollReveal(
+    gridRef,
+    ".ticket-slot",
+    ".event-card",
+    loading ? "" : eventsSignature
+  );
   usePanelEntrance(filterModalRef, showFilters);
 
   const runSearch = (overrides = {}) => {

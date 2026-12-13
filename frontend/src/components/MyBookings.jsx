@@ -13,7 +13,12 @@ export default function MyBookings({ bookings, loading, token, onUpdated }) {
 
   const listRef = useRef(null);
   const bookingsSignature = bookings.map((b) => `${b.id}:${b.status}`).join(",");
-  useScrollReveal(listRef, ".booking-card", loading ? "" : bookingsSignature);
+  useScrollReveal(
+    listRef,
+    ".ticket-slot",
+    ".booking-card",
+    loading ? "" : bookingsSignature
+  );
 
   const handleCancel = async (bookingId) => {
     setCancellingId(bookingId);
@@ -63,10 +68,8 @@ export default function MyBookings({ bookings, loading, token, onUpdated }) {
             const canCancel = booking.status === "CONFIRMED" && !eventStarted;
 
             return (
-              <div
-                key={booking.id}
-                className="booking-card surface-card relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 overflow-hidden"
-              >
+              <div key={booking.id} className="ticket-slot">
+                <div className="booking-card surface-card relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 overflow-hidden">
                 <div className="absolute inset-y-0 left-0 w-1.5 bg-[#C82323]" />
 
                 <div className="space-y-1 pl-2">
@@ -119,6 +122,7 @@ export default function MyBookings({ bookings, loading, token, onUpdated }) {
                     </button>
                   </div>
                 )}
+                </div>
               </div>
             );
           })}

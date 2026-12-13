@@ -34,7 +34,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
   const adminRootRef = useRef(null);
 
   usePanelEntrance(editPanelRef, editingId);
-  useScrollReveal(adminRootRef, ".admin-scroll-card", events.length);
+  useScrollReveal(adminRootRef, ".admin-scroll-card", null, events.length);
 
   const handleCreateEvent = async (e) => {
     e.preventDefault();

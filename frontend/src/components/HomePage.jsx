@@ -42,6 +42,7 @@ export default function HomePage({
 
   useScrollReveal(
     featuredGridRef,
+    ".ticket-slot",
     ".event-card",
     loading ? "" : featuredEvents.map((e) => e.id).join(",")
   );

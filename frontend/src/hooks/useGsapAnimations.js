@@ -54,52 +54,72 @@ export function useHeroReveal(scopeRef, enabled) {
 }
 
 /**
- * Animates matching elements into view on scroll and reverses when scrolled off.
+ * Uses a stationary slot element as ScrollTrigger trigger while animating the inner card.
+ * Reverses cleanly when cards scroll off the viewport in either direction.
  */
-export function useScrollReveal(scopeRef, selector, triggerKey) {
+export function useScrollReveal(
+  scopeRef,
+  slotSelector,
+  cardSelector,
+  triggerKey
+) {
   useEffect(() => {
     if (!scopeRef.current || prefersReducedMotion()) {
       return;
     }
 
+    let rafId;
     const ctx = gsap.context(() => {
-      const targets = gsap.utils.toArray(
-        scopeRef.current.querySelectorAll(selector)
+      const slots = gsap.utils.toArray(
+        scopeRef.current.querySelectorAll(slotSelector)
       );
-      if (targets.length === 0) {
+      if (slots.length === 0) {
         return;
       }
 
-      targets.forEach((el, index) => {
+      slots.forEach((slot, index) => {
+        const card = cardSelector ? slot.querySelector(cardSelector) : slot;
+        if (!card) {
+          return;
+        }
+
         gsap.fromTo(
-          el,
-          { y: 26, opacity: 0, scale: 0.97 },
+          card,
+          { y: 32, opacity: 0, scale: 0.96 },
           {
             y: 0,
             opacity: 1,
             scale: 1,
             duration: 0.45,
-            delay: (index % 3) * 0.06,
+            delay: (index % 3) * 0.05,
             ease: "power2.out",
             scrollTrigger: {
-              trigger: el,
-              start: "top 90%",
-              end: "bottom 8%",
+              trigger: slot,
+              start: "top 88%",
+              end: "bottom 12%",
               toggleActions: "play reverse play reverse",
+              invalidateOnRefresh: true,
             },
           }
         );
       });
 
-      ScrollTrigger.refresh();
+      rafId = requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+      });
     }, scopeRef);
 
-    return () => ctx.revert();
-  }, [scopeRef, selector, triggerKey]);
+    return () => {
+      if (rafId !== undefined) {
+        cancelAnimationFrame(rafId);
+      }
+      ctx.revert();
+    };
+  }, [scopeRef, slotSelector, cardSelector, triggerKey]);
 }
 
 /**
- * Smooth entrance animation for panels and modals.
+ * Smooth opacity entrance for route containers and modals without shifting scroll geometry.
  */
 export function usePanelEntrance(scopeRef, triggerKey) {
   useEffect(() => {
@@ -110,13 +130,11 @@ export function usePanelEntrance(scopeRef, triggerKey) {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         scopeRef.current,
-        { y: 12, opacity: 0 },
+        { opacity: 0 },
         {
-          y: 0,
           opacity: 1,
-          duration: 0.35,
+          duration: 0.25,
           ease: "power2.out",
-          clearProps: "transform",
         }
       );
     }, scopeRef);
