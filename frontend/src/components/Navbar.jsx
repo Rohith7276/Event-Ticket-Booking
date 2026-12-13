@@ -60,7 +60,7 @@ export default function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-nav)] backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-[var(--border-nav)] bg-[var(--bg-nav)] backdrop-blur-md">
       <div className="mx-auto max-w-6xl px-4 h-16 flex items-center justify-between gap-3 sm:gap-4">
         <button
           type="button"
@@ -149,7 +149,11 @@ export default function Navbar({
               theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
             }
             aria-pressed={theme === "dark"}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-editorial)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-[border-color,color] duration-200 cursor-pointer"
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition-[border-color,color,background-color] duration-200 cursor-pointer ${
+              theme === "dark"
+                ? "border-[var(--brand-primary)] bg-[var(--bg-elevated)] text-[var(--brand-primary)] hover:bg-[var(--brand-tint)]"
+                : "border-[var(--border-editorial)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)]"
+            }`}
           >
             <span
               ref={iconRef}

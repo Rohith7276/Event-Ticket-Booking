@@ -252,20 +252,22 @@ describe("Ticket Booking System Frontend", () => {
     expect(screen.getByText(/01\s*•\s*EVT-101/)).toBeInTheDocument();
     const heroCounters = document.querySelectorAll(".hero-counter");
     expect(heroCounters.length).toBe(3);
-    const howItWorksTriggers = ScrollTrigger.getAll().filter(
-      (st) => st.vars?.start === "top 85%"
-    );
-    expect(howItWorksTriggers.length).toBeGreaterThan(0);
-    const triggers = ScrollTrigger.getAll().filter(
-      (st) =>
-        st.vars?.start === "top 75%" &&
-        typeof st.vars?.onEnter === "function" &&
-        typeof st.vars?.onLeaveBack === "function"
-    );
-    expect(triggers.length).toBeGreaterThan(0);
-    expect(
-      triggers.every((st) => st.trigger?.classList?.contains("ticket-slot"))
-    ).toBe(true);
+    await waitFor(() => {
+      const howItWorksTriggers = ScrollTrigger.getAll().filter(
+        (st) => st.vars?.start === "top 85%"
+      );
+      expect(howItWorksTriggers.length).toBeGreaterThan(0);
+      const triggers = ScrollTrigger.getAll().filter(
+        (st) =>
+          st.vars?.start === "top 75%" &&
+          typeof st.vars?.onEnter === "function" &&
+          typeof st.vars?.onLeaveBack === "function"
+      );
+      expect(triggers.length).toBeGreaterThan(0);
+      expect(
+        triggers.every((st) => st.trigger?.classList?.contains("ticket-slot"))
+      ).toBe(true);
+    });
     const firstCard = document.querySelector(".event-card");
     expect(firstCard).not.toHaveClass("transition");
     expect(screen.getByRole("button", { name: /^book$/i })).toBeEnabled();
@@ -387,7 +389,7 @@ describe("Ticket Booking System Frontend", () => {
     expect(screen.getByPlaceholderText(/organizer/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/duration \(minutes\)/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /^edit$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^edit$/i }));
     const editNameInput = screen.getByLabelText(/edit event name/i);
     fireEvent.change(editNameInput, { target: { value: "Tech Summit Updated" } });
     fireEvent.click(screen.getByRole("button", { name: /save changes/i }));

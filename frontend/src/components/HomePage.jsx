@@ -143,9 +143,9 @@ export default function HomePage({
             Live experiences, booked in seconds.
           </h2>
 
-          <p className="home-hero-stagger font-instrument-serif text-xl sm:text-2xl text-[var(--text-secondary)] leading-snug max-w-xl">
+          <p className="home-hero-stagger text-base sm:text-lg text-[var(--text-secondary)] leading-relaxed max-w-xl">
             Instant seat locking, zero double-bookings. Tickets starting from{" "}
-            <span className="italic text-[var(--accent)]">
+            <span className="font-semibold text-[var(--brand-primary)]">
               {lowestPrice !== null ? formatCurrency(lowestPrice) : "—"}
             </span>
             .
@@ -224,14 +224,14 @@ export default function HomePage({
             style={{ transformStyle: "preserve-3d" }}
             className="hero-ticket-pass surface-card relative overflow-hidden border border-[var(--border-editorial)] bg-[var(--bg-surface)] p-6 space-y-5"
           >
-            <div className="absolute inset-x-0 top-0 h-[3px] bg-[var(--accent)]" />
+            <div className="absolute inset-x-0 top-0 h-[2px] bg-[var(--brand-primary)]" />
 
             <div className="flex items-center justify-between gap-2 pt-1">
-              <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--accent)]">
-                <span className="h-2 w-2 rounded-full bg-[var(--text-success)]" />
+              <span className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--brand-tint-text)]">
+                <span className="h-2 w-2 rounded-full bg-[var(--status-green)]" />
                 Next Event Starting Soon
               </span>
-              <span className="rounded border border-[var(--border-editorial)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
+              <span className="rounded border border-[var(--border-nested)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[11px] text-[var(--text-muted)]">
                 {nextUpEvent?.event_code || "LIVE PASS"}
               </span>
             </div>
@@ -250,14 +250,17 @@ export default function HomePage({
                   </p>
                 </div>
 
-                <div className="grid grid-cols-4 divide-x divide-[var(--border-editorial)] rounded-xl border border-[var(--border-editorial)] bg-[var(--bg-subtle)] text-center">
+                <div className="grid grid-cols-4 gap-2 text-center">
                   {[
                     { value: countdown.days, label: "DAYS" },
                     { value: countdown.hrs, label: "HRS" },
                     { value: countdown.mins, label: "MINS" },
                     { value: countdown.secs, label: "SECS" },
                   ].map((unit) => (
-                    <div key={unit.label} className="py-2.5 px-1">
+                    <div
+                      key={unit.label}
+                      className="rounded-xl border border-[var(--border-nested)] bg-[var(--bg-elevated)] py-2.5 px-1"
+                    >
                       <span className="block font-mono text-lg font-extrabold text-[var(--text-primary)]">
                         {unit.value}
                       </span>
@@ -271,11 +274,11 @@ export default function HomePage({
                 <div className="relative pt-4 border-t border-dashed border-[var(--border-dashed)] space-y-3">
                   <span
                     aria-hidden="true"
-                    className="absolute -left-8.5 -top-2.5 h-5 w-5 rounded-full bg-[var(--bg-page)] border border-[var(--border-editorial)]"
+                    className="absolute -left-8.5 -top-2.5 h-5 w-5 rounded-full bg-[var(--bg-canvas)] border border-[var(--border-editorial)]"
                   />
                   <span
                     aria-hidden="true"
-                    className="absolute -right-8.5 -top-2.5 h-5 w-5 rounded-full bg-[var(--bg-page)] border border-[var(--border-editorial)]"
+                    className="absolute -right-8.5 -top-2.5 h-5 w-5 rounded-full bg-[var(--bg-canvas)] border border-[var(--border-editorial)]"
                   />
 
                   <div className="space-y-1.5">
@@ -283,7 +286,7 @@ export default function HomePage({
                       <span className="text-[var(--text-muted)]">
                         SEAT MAP LIVE
                       </span>
-                      <span className="font-semibold text-[var(--text-success)]">
+                      <span className="font-semibold text-[var(--status-green)]">
                         {nextSeats} / {nextCapacity} seats available
                       </span>
                     </div>
@@ -293,8 +296,8 @@ export default function HomePage({
                           key={idx}
                           className={`h-2 rounded-xs ${
                             idx < filledBlocks
-                              ? "bg-[#1B7A43]"
-                              : "bg-[var(--bg-disabled)]"
+                              ? "bg-[var(--status-green)]"
+                              : "bg-[var(--seat-taken-bg)]"
                           }`}
                         />
                       ))}

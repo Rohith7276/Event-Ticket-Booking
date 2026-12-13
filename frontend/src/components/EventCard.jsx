@@ -182,15 +182,15 @@ export default function EventCard({
         <article
           ref={tiltRef}
           style={{ transformStyle: "preserve-3d" }}
-          className={`ticket-tilt-layer surface-card relative flex h-full flex-col justify-between p-5 border border-[var(--border-editorial)] hover:border-[var(--accent)] transition-[box-shadow,border-color] duration-300 ease-out space-y-4 overflow-hidden ${
+          className={`ticket-tilt-layer surface-card relative flex h-full flex-col justify-between p-5 border border-[var(--border-subtle)] hover:border-[var(--border-accent)] transition-[box-shadow,border-color] duration-300 ease-out space-y-4 overflow-hidden ${
             isZoomed ? "ticket-zoomed-shadow" : ""
           }`}
         >
-          <div className="absolute inset-x-0 top-0 h-[3px] bg-[var(--accent)]" />
+          <div className="absolute inset-x-0 top-0 h-[3px] bg-[var(--brand-primary)]" />
 
           <div className="space-y-2 pt-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="rounded-full bg-[var(--bg-danger-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--accent)] border border-[var(--border-accent-soft)]">
+              <span className="rounded-full bg-[var(--brand-tint)] px-2.5 py-0.5 text-xs font-semibold text-[var(--brand-tint-text)] border border-[var(--border-accent-soft)]">
                 {event.category}
               </span>
               <span className="text-xs font-mono text-[var(--text-muted)]">
@@ -211,11 +211,11 @@ export default function EventCard({
           <div className="relative space-y-3 pt-4 border-t border-dashed border-[var(--border-dashed)]">
             <span
               aria-hidden="true"
-              className="absolute -left-7.5 -top-2.5 h-5 w-5 rounded-full bg-[var(--bg-page)] border border-[var(--border-subtle)]"
+              className="absolute -left-7.5 -top-2.5 h-5 w-5 rounded-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)]"
             />
             <span
               aria-hidden="true"
-              className="absolute -right-7.5 -top-2.5 h-5 w-5 rounded-full bg-[var(--bg-page)] border border-[var(--border-subtle)]"
+              className="absolute -right-7.5 -top-2.5 h-5 w-5 rounded-full bg-[var(--bg-canvas)] border border-[var(--border-subtle)]"
             />
 
             <div className="flex items-center justify-between text-sm">
@@ -241,7 +241,7 @@ export default function EventCard({
               <button
                 type="button"
                 disabled
-                className="w-full rounded-lg bg-[var(--bg-disabled)] px-3 py-2.5 text-sm font-semibold text-[var(--text-muted)] cursor-not-allowed"
+                className="w-full rounded-lg border border-[var(--border-disabled)] bg-[var(--bg-disabled)] px-3 py-2.5 text-sm font-semibold text-[var(--text-muted)] cursor-not-allowed"
               >
                 {hasStarted ? "Started" : "Sold Out"}
               </button>
