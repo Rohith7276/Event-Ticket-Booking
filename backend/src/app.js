@@ -10,28 +10,42 @@ import { errorHandler } from "./utils/errors.js";
 
 const app = express();
 
-const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(",")
-      .map((origin) => origin.trim())
-      .filter(Boolean)
-  : null;
+function normalizeOrigin(origin) {
+  return String(origin ?? "")
+    .trim()
+    .replace(/\/+$/, "");
+}
 
-app.use(
-  cors(
-    allowedOrigins && allowedOrigins.length > 0
-      ? {
-          origin(origin, callback) {
-            if (!origin || allowedOrigins.includes(origin)) {
-              callback(null, true);
-            } else {
-              callback(null, false);
-            }
-          },
-          credentials: true,
-        }
-      : undefined
-  )
-);
+export function parseCorsOrigins(rawOrigins) {
+  if (!rawOrigins) {
+    return [];
+  }
+  return String(rawOrigins)
+    .split(/[\s,]+/)
+    .map(normalizeOrigin)
+    .filter(Boolean);
+}
+
+export function createCorsOptions(allowedOrigins) {
+  if (!allowedOrigins || allowedOrigins.length === 0) {
+    return undefined;
+  }
+  const allowedSet = new Set(allowedOrigins.map(normalizeOrigin));
+  return {
+    origin(origin, callback) {
+      if (!origin || allowedSet.has(normalizeOrigin(origin))) {
+        callback(null, true);
+      } else {
+        callback(null, false);
+      }
+    },
+    credentials: true,
+  };
+}
+
+const allowedOrigins = parseCorsOrigins(process.env.CORS_ORIGIN);
+
+app.use(cors(createCorsOptions(allowedOrigins)));
 app.use(express.json());
 
 app.get("/", (_req, res) => {

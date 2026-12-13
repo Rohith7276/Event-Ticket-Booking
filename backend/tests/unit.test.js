@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { z } from "zod";
 import jwt from "jsonwebtoken";
+import { parseCorsOrigins, createCorsOptions } from "../src/app.js";
 import { AppError, parseSchema, errorHandler } from "../src/utils/errors.js";
 import {
   getJwtSecret,
@@ -130,6 +131,30 @@ describe("Backend Unit Tests (errors & authMiddleware)", () => {
       const resAdmin = createMockRes();
       requireAdmin({ user: { role: "ADMIN" } }, resAdmin, next);
       expect(next).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("CORS origin normalization", () => {
+    it("strips trailing slashes and whitespace from CORS_ORIGIN entries and allows matching origins", () => {
+      const origins = parseCorsOrigins(
+        " http://localhost:5173/ , https://event-ticket-booking-sepia.vercel.app/ \n https://example.com/// "
+      );
+      expect(origins).toEqual([
+        "http://localhost:5173",
+        "https://event-ticket-booking-sepia.vercel.app",
+        "https://example.com",
+      ]);
+
+      const corsOptions = createCorsOptions(origins);
+      const cb = vi.fn();
+      corsOptions.origin("https://event-ticket-booking-sepia.vercel.app", cb);
+      expect(cb).toHaveBeenLastCalledWith(null, true);
+
+      corsOptions.origin("https://event-ticket-booking-sepia.vercel.app/", cb);
+      expect(cb).toHaveBeenLastCalledWith(null, true);
+
+      corsOptions.origin("https://evil.example.com", cb);
+      expect(cb).toHaveBeenLastCalledWith(null, false);
     });
   });
 });
