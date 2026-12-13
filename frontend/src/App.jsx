@@ -57,8 +57,8 @@ function App() {
   const routePanelRef = useRef(null);
   const activeSearchFiltersRef = useRef(null);
 
-  useHeroReveal(heroRef, !user || !token);
-  usePanelEntrance(routePanelRef, user && token ? currentPath : null);
+  useHeroReveal(heroRef, !user || !token, theme);
+  usePanelEntrance(routePanelRef, user && token ? `${currentPath}:${theme}` : null);
 
   useEffect(() => {
     applyTheme(theme);
@@ -336,6 +336,7 @@ function App() {
                 events={events}
                 loading={eventsLoading}
                 token={token}
+                theme={theme}
                 onNavigate={navigate}
                 onBookingSuccess={() => {
                   fetchEvents(token, false);
@@ -349,6 +350,7 @@ function App() {
                 events={events}
                 loading={eventsLoading}
                 token={token}
+                theme={theme}
                 onSearch={searchEvents}
                 onResetSearch={() => {
                   activeSearchFiltersRef.current = null;
@@ -370,6 +372,7 @@ function App() {
                 bookings={bookings}
                 loading={bookingsLoading}
                 token={token}
+                theme={theme}
                 onUpdated={() => {
                   fetchBookings(token);
                   fetchEvents(token, false);
@@ -395,6 +398,7 @@ function App() {
               <AdminPanel
                 events={events}
                 token={token}
+                theme={theme}
                 onRefresh={() => fetchEvents(token, true)}
               />
             )}

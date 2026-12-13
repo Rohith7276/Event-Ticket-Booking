@@ -45,7 +45,12 @@ function toDatetimeLocalValue(isoString) {
   )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-export default function AdminPanel({ events, token, onRefresh }) {
+export default function AdminPanel({
+  events,
+  token,
+  theme = "light",
+  onRefresh,
+}) {
   const [eventForm, setEventForm] = useState(initialEventForm);
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState(initialEventForm);
@@ -56,8 +61,13 @@ export default function AdminPanel({ events, token, onRefresh }) {
   const editPanelRef = useRef(null);
   const adminRootRef = useRef(null);
 
-  usePanelEntrance(editPanelRef, editingId);
-  useScrollReveal(adminRootRef, ".admin-scroll-card", null, events.length);
+  usePanelEntrance(editPanelRef, editingId ? `${editingId}:${theme}` : null);
+  useScrollReveal(
+    adminRootRef,
+    ".admin-scroll-card",
+    null,
+    `${events.length}|${theme}`
+  );
 
   const handleCreateEvent = async (e) => {
     e.preventDefault();

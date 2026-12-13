@@ -12,6 +12,7 @@ export default function EventsDashboard({
   events,
   loading,
   token,
+  theme = "light",
   onSearch,
   onResetSearch,
   onBookingSuccess,
@@ -53,7 +54,7 @@ export default function EventsDashboard({
     gridRef,
     ".ticket-slot",
     ".event-card",
-    loading ? "" : eventsSignature
+    loading ? "" : `${eventsSignature}|${theme}`
   );
   usePanelEntrance(filterModalRef, showFilters);
 

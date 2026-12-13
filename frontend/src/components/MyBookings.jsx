@@ -7,7 +7,13 @@ import {
   isEventStarted,
 } from "../utils/format.js";
 
-export default function MyBookings({ bookings, loading, token, onUpdated }) {
+export default function MyBookings({
+  bookings,
+  loading,
+  token,
+  theme = "light",
+  onUpdated,
+}) {
   const [cancellingId, setCancellingId] = useState(null);
   const [error, setError] = useState("");
 
@@ -17,7 +23,7 @@ export default function MyBookings({ bookings, loading, token, onUpdated }) {
     listRef,
     ".ticket-slot",
     ".booking-card",
-    loading ? "" : bookingsSignature
+    loading ? "" : `${bookingsSignature}|${theme}`
   );
 
   const handleCancel = async (bookingId) => {

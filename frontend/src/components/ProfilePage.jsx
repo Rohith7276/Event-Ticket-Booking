@@ -42,7 +42,7 @@ export default function ProfilePage({
   }, [token, onUserLoaded]);
 
   useEffect(() => {
-    if (!rootRef.current) return;
+    if (!rootRef.current || !theme) return;
     const ctx = gsap.context(() => {
       const blocks = rootRef.current.querySelectorAll(".profile-reveal");
       if (blocks.length > 0) {
@@ -61,7 +61,7 @@ export default function ProfilePage({
     }, rootRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [theme]);
 
   const displayUser = profileUser || user;
   const initial = displayUser?.name?.trim()?.[0]?.toUpperCase() || "U";

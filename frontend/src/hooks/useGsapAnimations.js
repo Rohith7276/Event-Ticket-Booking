@@ -7,9 +7,9 @@ gsap.registerPlugin(ScrollTrigger);
 /**
  * Staggers hero entrance elements and floats the showcase ticket stub.
  */
-export function useHeroReveal(scopeRef, enabled) {
+export function useHeroReveal(scopeRef, enabled, replayKey = "default") {
   useEffect(() => {
-    if (!enabled || !scopeRef.current) {
+    if (!enabled || !scopeRef.current || replayKey === null) {
       return;
     }
 
@@ -43,7 +43,7 @@ export function useHeroReveal(scopeRef, enabled) {
     }, scopeRef);
 
     return () => ctx.revert();
-  }, [scopeRef, enabled]);
+  }, [scopeRef, enabled, replayKey]);
 }
 
 /**
@@ -162,10 +162,10 @@ export function useScrollReveal(
 export function useHomeChoreography(
   scopeRef,
   ticketPassRef,
-  { upcomingCount, totalOpenSeats, startingPrice, loading }
+  { upcomingCount, totalOpenSeats, startingPrice, loading, theme = "light" }
 ) {
   useEffect(() => {
-    if (!scopeRef.current) {
+    if (!scopeRef.current || !theme) {
       return;
     }
 
@@ -295,6 +295,7 @@ export function useHomeChoreography(
     totalOpenSeats,
     startingPrice,
     loading,
+    theme,
   ]);
 }
 

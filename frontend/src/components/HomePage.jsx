@@ -60,6 +60,7 @@ export default function HomePage({
   events,
   loading,
   token,
+  theme = "light",
   onNavigate,
   onBookingSuccess,
 }) {
@@ -104,13 +105,14 @@ export default function HomePage({
     totalOpenSeats,
     startingPrice: lowestPrice ?? 0,
     loading,
+    theme,
   });
 
   useScrollReveal(
     featuredGridRef,
     ".ticket-slot",
     ".event-card",
-    loading ? "" : featuredEvents.map((e) => e.id).join(",")
+    loading ? "" : `${featuredEvents.map((e) => e.id).join(",")}|${theme}`
   );
 
   const countdown = nextUpEvent
