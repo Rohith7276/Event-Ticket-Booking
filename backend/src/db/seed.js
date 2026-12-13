@@ -35,7 +35,7 @@ export function buildSeedEvents() {
       ticket_price: 799.0,
       seats_available: 120,
       description:
-        "An immersive retro-futuristic audio-visual concert featuring live analog synths, laser choreography, and special guest sets.",
+        "Step into an unforgettable retro-futuristic audio-visual concert at Starlight Arena featuring live analog synthesizer sets, synchronized laser choreography, and opening performances by regional electronic acts. Doors open 60 minutes prior to showtime with curated food stalls, merchandise booths, and instant digital pass entry.",
       image_url: "/banners/concert.svg",
       organizer: "Starlight Live Entertainment",
       duration_minutes: 150,
@@ -49,7 +49,7 @@ export function buildSeedEvents() {
       ticket_price: 1999.0,
       seats_available: 250,
       description:
-        "A grand open-air orchestral evening pairing iconic contemporary vocal hits with a 40-piece philharmonic ensemble.",
+        "Experience a grand open-air orchestral evening uniting timeless contemporary vocal classics with a 40-piece philharmonic ensemble under custom stadium acoustics and projection mapping. Gates welcome attendees two hours early with dedicated seating zones, refreshment concourses, and seamless QR ticket check-in.",
       image_url: "/banners/concert.svg",
       organizer: "Harmonic Touring India",
       duration_minutes: 180,
@@ -63,7 +63,7 @@ export function buildSeedEvents() {
       ticket_price: 499.0,
       seats_available: 75,
       description:
-        "Intimate candlelit acoustic performances showcasing indie folk and stripped-back original compositions.",
+        "Settle into an intimate candlelit showcase celebrating stripped-back indie folk, acoustic guitars, vocal harmonies, and storytelling straight from the artists behind the songs. Enjoy relaxed open seating inside the courtyard pavilion, artisan coffee bars, and an acoustic encore session.",
       image_url: "/banners/concert.svg",
       organizer: "Velvet Note Collective",
       duration_minutes: 120,
@@ -77,7 +77,7 @@ export function buildSeedEvents() {
       ticket_price: 1499.0,
       seats_available: 200,
       description:
-        "Full-day engineering conference covering Kubernetes internals, distributed Postgres, observability, and platform engineering.",
+        "Join hundreds of backend architects, SREs, and platform engineers for a full-day technical summit featuring deep-dive sessions on Kubernetes internals, distributed PostgreSQL, zero-downtime deployments, and observability pipelines. Every pass includes keynote access, hands-on workshop labs, networking lunch, and session recordings.",
       image_url: "/banners/conference.svg",
       organizer: "CloudBuilders India",
       duration_minutes: 420,
@@ -91,7 +91,7 @@ export function buildSeedEvents() {
       ticket_price: 1299.0,
       seats_available: 150,
       description:
-        "Hands-on technical tracks on agentic workflows, modern React architectures, API reliability, and production LLM systems.",
+        "A practical builder-focused conference exploring agentic application workflows, modern React architectures, API reliability, and production evaluation harnesses. Expect live code walkthroughs, architecture clinics with principal engineers, demo booths, and curated coffee breaks throughout the day.",
       image_url: "/banners/conference.svg",
       organizer: "DevGuild Bengaluru",
       duration_minutes: 360,
@@ -105,7 +105,7 @@ export function buildSeedEvents() {
       ticket_price: 2499.0,
       seats_available: 90,
       description:
-        "Design systems, product strategy, and user research keynotes from principal designers and product leaders.",
+        "Connect with product managers, design systems leads, and user researchers for candid case studies on scaling consumer platforms from zero to millions of users. Your ticket covers main-stage keynotes, small-group portfolio reviews, interactive product teardown panels, and an evening networking mixer.",
       image_url: "/banners/conference.svg",
       organizer: "Craft & Scale Forum",
       duration_minutes: 300,
@@ -119,7 +119,7 @@ export function buildSeedEvents() {
       ticket_price: 999.0,
       seats_available: 80,
       description:
-        "Under-the-lights season finale featuring championship knockout clashes, fan zones, and closing trophy ceremony.",
+        "Feel the roar of the crowd under the floodlights as the league's top contenders battle in the decisive season finale at National Stadium. Expect pre-match entertainment, interactive fan plazas opening 90 minutes before kickoff, giant replay screens, and the post-match championship trophy presentation.",
       image_url: "/banners/sports.svg",
       organizer: "National Athletics Federation",
       duration_minutes: 180,
@@ -133,7 +133,7 @@ export function buildSeedEvents() {
       ticket_price: 699.0,
       seats_available: 180,
       description:
-        "High-stakes city derby fixture under floodlights with full stadium hospitality and matchday build-up.",
+        "Witness one of the fiercest city rivalries unfold live in front of packed stands at Salt Lake Stadium with nonstop derby atmosphere from whistle to whistle. Ticket holders gain early access to team warm-ups, supporter zones, concourse dining, and hassle-free gate entry.",
       image_url: "/banners/sports.svg",
       organizer: "Eastern Football League",
       duration_minutes: 135,
@@ -147,7 +147,7 @@ export function buildSeedEvents() {
       ticket_price: 549.0,
       seats_available: 65,
       description:
-        "Quarterfinal and semifinal court sessions featuring top-seeded national and international shuttlers.",
+        "Catch blistering smashes and marathon rallies courtside across back-to-back quarterfinal and semifinal sessions featuring top national and international shuttlers. Indoor climate-controlled seating offers unobstructed court sightlines, athlete meet-and-greet windows, and full tournament program access.",
       image_url: "/banners/sports.svg",
       organizer: "Racquet Pro Tour",
       duration_minutes: 210,
@@ -161,7 +161,7 @@ export function buildSeedEvents() {
       ticket_price: 599.0,
       seats_available: 45,
       description:
-        "A contemporary minimalist adaptation of Shakespeare's classic tragedy with live cello accompaniment and dynamic staging.",
+        "Experience a gripping contemporary reimagining of Shakespeare's classic tragedy staged with stark architectural lighting, minimalist set design, and live cello accompaniment. Arrive 30 minutes early for the pre-show foyer notes and enjoy a brief post-performance Q&A with the cast and director.",
       image_url: "/banners/theatre.svg",
       organizer: "Madras Repertory Players",
       duration_minutes: 135,
@@ -175,7 +175,7 @@ export function buildSeedEvents() {
       ticket_price: 399.0,
       seats_available: 60,
       description:
-        "Rapid-fire improv sketches, stand-up sets, and interactive audience scenes from touring comedy ensembles.",
+        "Unwind with an energetic late-evening showcase of unscripted improv games, sharp stand-up sets, and audience-inspired comedy sketches performed by touring theatre ensembles. Prithvi's intimate stage guarantees front-row energy from every seat alongside classic café refreshments before curtain call.",
       image_url: "/banners/theatre.svg",
       organizer: "Stagecraft Comedy Collective",
       duration_minutes: 105,
@@ -189,7 +189,7 @@ export function buildSeedEvents() {
       ticket_price: 499.0,
       seats_available: 0,
       description:
-        "Limited-capacity rooftop showcase featuring three emerging acoustic singer-songwriters.",
+        "An exclusive limited-capacity rooftop showcase uniting three emerging acoustic singer-songwriters for an evening of unreleased tracks and stripped-back collaborations under the city skyline. Doors open at dusk with artisan snacks, warm ambient lighting, and curated vinyl interludes.",
       image_url: "/banners/concert.svg",
       organizer: "Velvet Lounge Sessions",
       duration_minutes: 120,
@@ -203,7 +203,7 @@ export function buildSeedEvents() {
       ticket_price: 1199.0,
       seats_available: 0,
       description:
-        "Evening symphonic gala performing romantic-era overtures and concerto suites inside NCPA Tata Theatre.",
+        "A black-tie symphonic gala performing romantic-era overtures, violin concertos, and dramatic orchestral suites inside the renowned NCPA auditorium. Attendees receive printed program notes on arrival and are invited to a foyer intermission reception overlooking Marine Drive.",
       image_url: "/banners/theatre.svg",
       organizer: "Symphony Society Mumbai",
       duration_minutes: 140,
@@ -217,7 +217,7 @@ export function buildSeedEvents() {
       ticket_price: 299.0,
       seats_available: 30,
       description:
-        "Community lightning talks and networking evening focused on backend scaling and developer tooling.",
+        "Community lightning talks, live architecture demos, and peer networking focused on resilient backend scaling, PostgreSQL tuning, and automated developer tooling. Held in the main Innovation Hub atrium with open Q&A tables and refreshments.",
       image_url: "/banners/conference.svg",
       organizer: "Pune Systems Group",
       duration_minutes: 90,
@@ -249,9 +249,13 @@ export async function seedDatabase() {
        )
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        ON CONFLICT (event_code) DO UPDATE SET
-         description = COALESCE(NULLIF(events.description, ''), EXCLUDED.description),
-         image_url = COALESCE(events.image_url, EXCLUDED.image_url),
-         organizer = COALESCE(NULLIF(events.organizer, ''), EXCLUDED.organizer),
+         description = CASE
+           WHEN LENGTH(TRIM(COALESCE(events.description, ''))) < LENGTH(EXCLUDED.description)
+             THEN EXCLUDED.description
+           ELSE events.description
+         END,
+         image_url = COALESCE(NULLIF(TRIM(COALESCE(events.image_url, '')), ''), EXCLUDED.image_url),
+         organizer = COALESCE(NULLIF(TRIM(COALESCE(events.organizer, '')), ''), EXCLUDED.organizer),
          duration_minutes = COALESCE(events.duration_minutes, EXCLUDED.duration_minutes)`,
       [
         event.event_code,
@@ -273,8 +277,8 @@ export async function seedDatabase() {
     `UPDATE events
      SET
        description = CASE
-         WHEN TRIM(COALESCE(description, '')) = ''
-           THEN 'Experience ' || name || ' live at ' || venue || ' (' || category || '). Reserve your seats now for instant ticket confirmation.'
+         WHEN LENGTH(TRIM(COALESCE(description, ''))) < 220
+           THEN 'Join us for ' || name || ' hosted live at ' || venue || ' in our curated ' || category || ' lineup. Arrive 45 minutes prior to start for smooth QR pass check-in, comfortable venue amenities, full schedule access, and real-time seat confirmation managed directly through Event Ticket Booking.'
          ELSE description
        END,
        image_url = CASE
@@ -290,7 +294,7 @@ export async function seedDatabase() {
        END,
        organizer = COALESCE(NULLIF(TRIM(organizer), ''), 'Event Ticket Booking Official'),
        duration_minutes = COALESCE(duration_minutes, 120)
-     WHERE TRIM(COALESCE(description, '')) = ''
+     WHERE LENGTH(TRIM(COALESCE(description, ''))) < 220
         OR NULLIF(TRIM(COALESCE(image_url, '')), '') IS NULL
         OR NULLIF(TRIM(COALESCE(organizer, '')), '') IS NULL
         OR duration_minutes IS NULL`
