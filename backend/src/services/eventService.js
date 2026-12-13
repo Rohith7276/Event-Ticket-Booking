@@ -34,9 +34,10 @@ export async function createEvent(data) {
   return result.rows[0];
 }
 
-export async function listEvents() {
+export async function listEvents({ includePast = false } = {}) {
+  const whereClause = includePast ? "" : "WHERE date_time > NOW()";
   const result = await pool.query(
-    "SELECT * FROM events ORDER BY date_time ASC, created_at ASC"
+    `SELECT * FROM events ${whereClause} ORDER BY date_time ASC, created_at ASC`
   );
   return result.rows;
 }
@@ -50,11 +51,20 @@ export async function searchEvents(filters = {}) {
     return `$${params.length}`;
   };
 
+  if (filters.includePast !== "true" && !filters.from) {
+    conditions.push("date_time > NOW()");
+  }
+
   if (filters.q) {
     const p = addParam(`%${filters.q}%`);
     conditions.push(
       `(name ILIKE ${p} OR venue ILIKE ${p} OR category ILIKE ${p} OR event_code ILIKE ${p})`
     );
+  }
+
+  if (filters.name) {
+    const p = addParam(`%${filters.name}%`);
+    conditions.push(`name ILIKE ${p}`);
   }
 
   if (filters.category) {

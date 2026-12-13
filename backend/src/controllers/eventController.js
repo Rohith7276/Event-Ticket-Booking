@@ -32,12 +32,14 @@ const updateEventSchema = eventBodySchema
 
 const searchQuerySchema = z.object({
   q: z.string().trim().optional(),
+  name: z.string().trim().optional(),
   category: z.string().trim().optional(),
   venue: z.string().trim().optional(),
   from: z.string().trim().optional(),
   to: z.string().trim().optional(),
   minPrice: z.coerce.number().min(0).optional(),
   maxPrice: z.coerce.number().min(0).optional(),
+  includePast: z.enum(["true", "false"]).optional(),
 });
 
 export async function addEvent(req, res, next) {
@@ -50,9 +52,11 @@ export async function addEvent(req, res, next) {
   }
 }
 
-export async function getAllEvents(_req, res, next) {
+export async function getAllEvents(req, res, next) {
   try {
-    const events = await listEvents();
+    const includePast =
+      req.user?.role === "ADMIN" && req.query.includePast === "true";
+    const events = await listEvents({ includePast });
     return res.json({ events });
   } catch (err) {
     return next(err);
