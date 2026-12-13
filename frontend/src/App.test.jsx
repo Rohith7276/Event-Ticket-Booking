@@ -127,38 +127,39 @@ describe("Ticket Booking System Frontend", () => {
 
     const { unmount } = render(<App />);
 
-    const themeGroup = screen.getByRole("group", { name: /theme/i });
-    const lightBtn = screen.getByRole("button", { name: /light theme/i });
-    const darkBtn = screen.getByRole("button", { name: /dark theme/i });
-
-    expect(themeGroup.querySelectorAll("button")).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: /system/i })).not.toBeInTheDocument();
-    expect(lightBtn).toHaveAttribute("aria-pressed", "true");
-    expect(darkBtn).toHaveAttribute("aria-pressed", "false");
+    const themeBtn = screen.getByRole("button", { name: /switch to dark theme/i });
+    expect(themeBtn.textContent?.trim()).toBe("");
+    expect(screen.queryByText(/^light$/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^dark$/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId("theme-icon-sun")).toBeInTheDocument();
+    expect(screen.queryByTestId("theme-icon-moon")).not.toBeInTheDocument();
+    expect(themeBtn).toHaveAttribute("aria-pressed", "false");
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(document.documentElement.classList.contains("dark")).toBe(false);
 
-    fireEvent.click(darkBtn);
+    fireEvent.click(themeBtn);
 
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
-    expect(darkBtn).toHaveAttribute("aria-pressed", "true");
-    expect(lightBtn).toHaveAttribute("aria-pressed", "false");
+    const moonIcon = screen.getByTestId("theme-icon-moon");
+    expect(moonIcon).toBeInTheDocument();
+    expect(screen.queryByTestId("theme-icon-sun")).not.toBeInTheDocument();
+    expect(themeBtn).toHaveAttribute("aria-pressed", "true");
+    expect(gsap.getTweensOf(moonIcon).length).toBeGreaterThan(0);
 
     unmount();
     render(<App />);
 
     expect(document.documentElement.dataset.theme).toBe("dark");
-    expect(screen.getByRole("button", { name: /dark theme/i })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
+    expect(screen.getByTestId("theme-icon-moon")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /light theme/i }));
+    fireEvent.click(screen.getByRole("button", { name: /switch to light theme/i }));
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(document.documentElement.classList.contains("dark")).toBe(false);
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
+    expect(screen.getByTestId("theme-icon-sun")).toBeInTheDocument();
+    expect(screen.queryByTestId("theme-icon-moon")).not.toBeInTheDocument();
   });
 
   it("renders 3-zone navbar, Home landing route, Events catalog route, sold-out card state, and My Bookings cancel", async () => {
