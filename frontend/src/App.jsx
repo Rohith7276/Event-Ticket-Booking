@@ -267,10 +267,10 @@ function App() {
                 <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
                 Real-Time Seat Reservations
               </span>
-              <h2 className="hero-reveal text-3xl sm:text-5xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
+              <h2 className="hero-reveal font-anton text-4xl sm:text-6xl tracking-wide text-[var(--text-primary)] leading-[1.06]">
                 Discover concerts, conferences, sports, and live theatre.
               </h2>
-              <p className="hero-reveal text-base text-[var(--text-secondary)] leading-relaxed max-w-xl">
+              <p className="hero-reveal font-instrument-serif text-xl sm:text-2xl text-[var(--text-secondary)] leading-snug max-w-xl">
                 Sign in or create an account to browse live upcoming events,
                 filter by category, venue, date, or price in ₹, and reserve
                 seats with instant confirmation.

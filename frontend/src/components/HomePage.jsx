@@ -86,7 +86,7 @@ export default function HomePage({
             </div>
             {nextUpEvent ? (
               <>
-                <p className="text-sm font-bold text-[var(--text-primary)] leading-snug">
+                <p className="font-instrument-serif text-lg text-[var(--text-primary)] leading-snug">
                   {nextUpEvent.name}
                 </p>
                 <p className="text-xs text-[var(--text-secondary)]">{nextUpEvent.venue}</p>
@@ -114,7 +114,7 @@ export default function HomePage({
           <div className="stat-card">
             <div className="stat-content">
               <span className="stat-label">UPCOMING EVENTS</span>
-              <div className="stat-value">{upcomingEvents.length}</div>
+              <div className="stat-value font-anton">{upcomingEvents.length}</div>
               <span className="stat-sub">Live &amp; scheduled</span>
             </div>
             <div className="stat-icon-box stat-icon-crimson" aria-hidden="true">
@@ -139,7 +139,7 @@ export default function HomePage({
           <div className="stat-card">
             <div className="stat-content">
               <span className="stat-label">OPEN SEATS</span>
-              <div className="stat-value stat-value-green">
+              <div className="stat-value stat-value-green font-anton">
                 {totalOpenSeats.toLocaleString("en-IN")}
               </div>
               <span className="stat-sub">Available to book</span>
