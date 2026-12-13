@@ -168,6 +168,24 @@ describe("Ticket Booking System Frontend", () => {
       );
     });
 
+    expect(screen.queryByPlaceholderText(/^venue$/i)).not.toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/min price \(₹\)/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /filters/i }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText(/^venue$/i), {
+      target: { value: "Grand Hall" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("venue=Grand+Hall"),
+        expect.any(Object)
+      );
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
     const searchInput = screen.getByPlaceholderText(/search events/i);
     fireEvent.change(searchInput, { target: { value: "Summit" } });
     fireEvent.submit(searchInput.closest("form"));
