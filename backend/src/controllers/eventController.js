@@ -55,7 +55,31 @@ const updateEventSchema = eventBodySchema
     message: "At least one field must be provided for update",
   });
 
-const searchQuerySchema = z.object({
+export const DEFAULT_EVENTS_PAGE_SIZE = 50;
+export const MAX_EVENTS_PAGE_SIZE = 500;
+
+function paginatedInt(label, defaultValue, maxValue) {
+  return z.preprocess(
+    (v) => (v === "" || v === undefined || v === null ? undefined : v),
+    z.coerce
+      .number({ invalid_type_error: `${label} must be a whole number` })
+      .int(`${label} must be a whole number`)
+      .min(1, `${label} must be at least 1`)
+      .max(maxValue, `${label} cannot exceed ${maxValue}`)
+      .default(defaultValue)
+  );
+}
+
+const paginationQuerySchema = z.object({
+  page: paginatedInt("Page", 1, 100000),
+  limit: paginatedInt("Limit", DEFAULT_EVENTS_PAGE_SIZE, MAX_EVENTS_PAGE_SIZE),
+});
+
+const listQuerySchema = paginationQuerySchema.extend({
+  includePast: z.enum(["true", "false"]).optional(),
+});
+
+const searchQuerySchema = paginationQuerySchema.extend({
   q: z.string().trim().optional(),
   name: z.string().trim().optional(),
   category: z.string().trim().optional(),
@@ -79,10 +103,18 @@ export async function addEvent(req, res, next) {
 
 export async function getAllEvents(req, res, next) {
   try {
-    const includePast =
-      req.user?.role === "ADMIN" && req.query.includePast === "true";
-    const events = await listEvents({ includePast });
-    return res.json({ events });
+    const { page, limit, includePast } = parseSchema(
+      listQuerySchema,
+      req.query
+    );
+    const allowPast =
+      req.user?.role === "ADMIN" && includePast === "true";
+    const result = await listEvents({
+      includePast: allowPast,
+      page,
+      limit,
+    });
+    return res.json(result);
   } catch (err) {
     return next(err);
   }
@@ -90,9 +122,12 @@ export async function getAllEvents(req, res, next) {
 
 export async function searchAllEvents(req, res, next) {
   try {
-    const filters = parseSchema(searchQuerySchema, req.query);
-    const events = await searchEvents(filters);
-    return res.json({ events });
+    const { page, limit, ...filters } = parseSchema(
+      searchQuerySchema,
+      req.query
+    );
+    const result = await searchEvents(filters, { page, limit });
+    return res.json(result);
   } catch (err) {
     return next(err);
   }

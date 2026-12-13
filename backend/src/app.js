@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
+import swaggerUi from "swagger-ui-express";
 import { checkDbConnection } from "./config/db.js";
+import { openApiSpec } from "./docs/openapi.js";
 import authRoutes from "./routes/authRoutes.js";
 import eventRoutes from "./routes/eventRoutes.js";
 import bookingRoutes from "./routes/bookingRoutes.js";
@@ -43,6 +45,23 @@ app.get("/api/health", async (_req, res) => {
     status: db.ok ? "ok" : "degraded",
     database: db,
   });
+});
+
+app.get("/api/docs.json", (_req, res) => {
+  res.json(openApiSpec);
+});
+
+app.use(
+  "/api/docs",
+  swaggerUi.serve,
+  swaggerUi.setup(openApiSpec, {
+    explorer: true,
+    customSiteTitle: "Event Ticket Booking API Docs",
+  })
+);
+
+app.get("/api-docs", (_req, res) => {
+  res.redirect(302, "/api/docs");
 });
 
 app.use("/api/auth", authRoutes);

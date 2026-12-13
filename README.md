@@ -5,7 +5,16 @@ A full-stack Event Ticket Booking System built using **Test-Driven Development (
 ## Live Deployments
 
 - **Frontend (Vercel):** https://event-ticket-booking-sepia.vercel.app/
+- **Swagger API Docs (Render):** https://event-ticket-booking-f9t6.onrender.com/api/docs
 - **Backend (Render):** https://event-ticket-booking-f9t6.onrender.com
+
+## Demo Credentials
+ 
+
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| `USER` | `user@ticketbooking.demo` | `UserPass123!` |
+| `ADMIN` | `admin@ticketbooking.demo` | `AdminPass123!` |
 
 ## Features & Business Rules
 
@@ -14,9 +23,11 @@ A full-stack Event Ticket Booking System built using **Test-Driven Development (
   - User login (`POST /api/auth/login`) issuing signed JWT tokens (`Bearer <token>`).
   - Protected routes (`authenticate` and `requireAdmin` middleware).
 - **Upcoming Events & Search (Protected):**
-  - `GET /api/events` lists all upcoming events (`date_time > NOW()`).
-  - `GET /api/events/search` filters upcoming events by `q`, `name`, `venue`, `category`, date range (`from`, `to`), and price range (`minPrice`, `maxPrice`).
+  - `GET /api/events` lists paginated upcoming events (`date_time > NOW()`), defaulting to `page=1` and `limit=50` on the backend (`pagination` metadata included).
+  - `GET /api/events/search` filters upcoming events by `q`, `name`, `venue`, `category`, date range (`from`, `to`), and price range (`minPrice`, `maxPrice`), with backend pagination (`page`, `limit`, default `50`).
   - Admin-only `POST /api/events`, `PUT /api/events/:id`, and `DELETE /api/events/:id` with unique `event_code` enforcement (`409` on conflict).
+- **Interactive API Documentation (Swagger / OpenAPI 3.0):**
+  - Swagger UI is served at `/api/docs` (with `/api-docs` redirecting to `/api/docs`) and raw OpenAPI JSON at `/api/docs.json`.
 - **Transactional Bookings & Seat Locking (Protected):**
   - `POST /api/events/:id/book` locks the event row (`SELECT ... FOR UPDATE`), validates whole-number ticket counts (`>= 1`), rejects past events and insufficient seats, calculates `total_price`, decrements `seats_available`, and records a `CONFIRMED` booking.
   - `POST /api/events/:id/add-seats` (Admin only) increments `seats_available` inside a transaction.
@@ -28,7 +39,7 @@ A full-stack Event Ticket Booking System built using **Test-Driven Development (
 ## Tech Stack
 
 - **Frontend (`/frontend`):** React, Vite, Tailwind CSS, Vitest, React Testing Library, Oxlint
-- **Backend (`/backend`):** Node.js, Express, PostgreSQL (`pg`), `bcryptjs`, `jsonwebtoken`, `zod`, Vitest, Supertest
+- **Backend (`/backend`):** Node.js, Express, PostgreSQL (`pg`), `bcryptjs`, `jsonwebtoken`, `zod`, `swagger-ui-express`, Vitest, Supertest
 - **Containerization:** Docker & Docker Compose (`docker-compose.yml`, Nginx reverse proxy for production frontend)
 
 ## Project Structure
@@ -41,6 +52,7 @@ A full-stack Event Ticket Booking System built using **Test-Driven Development (
 │   │   ├── config/db.js        # PostgreSQL pool & isolated test schema support
 │   │   ├── controllers/        # authController, eventController, bookingController
 │   │   ├── db/                 # schema.sql, init.js, and idempotent seed.js
+│   │   ├── docs/               # OpenAPI 3.0 specification (openapi.js)
 │   │   ├── middleware/         # JWT authenticate & requireAdmin
 │   │   ├── routes/             # authRoutes, eventRoutes, bookingRoutes
 │   │   ├── services/           # Business logic & transactional queries
@@ -77,16 +89,9 @@ npm run seed
 npm run dev
 ```
 
-## Demo Accounts & Seed Data
+### Seed Data
 
-Running `npm run seed` (`backend/src/db/seed.js`) idempotently inserts demo accounts and sample events (`ON CONFLICT DO NOTHING` on email and `event_code`):
-
-| Role | Email | Password |
-| :--- | :--- | :--- |
-| `ADMIN` | `admin@ticketbooking.demo` | `AdminPass123!` |
-| `USER` | `user@ticketbooking.demo` | `UserPass123!` |
-
-Seeded sample events include (14 total):
+Running `npm run seed` (`backend/src/db/seed.js`) idempotently inserts the demo accounts above and sample events (`ON CONFLICT DO NOTHING` on email and `event_code`). Seeded sample events include (14 total):
 - **11 Upcoming Bookable Events** across `Concert`, `Conference`, `Sports`, and `Theatre` with varied cities, venues, future dates, and ₹399–₹2,499 ticket prices.
 - **2 Upcoming Sold-Out Events** (`EVT-SOLDOUT-01`, `EVT-SOLDOUT-02`, `seats_available: 0`) to demonstrate the disabled `Sold Out` state.
 - **1 Past Event** (`EVT-PAST-01`) inserted directly into PostgreSQL to verify upcoming-only filtering and past-event protection.
@@ -110,24 +115,35 @@ docker compose up --build
 
 - Frontend: `http://localhost:3000`
 - Backend API: `http://localhost:5000`
+- Swagger UI: `http://localhost:5000/api/docs` (or `http://localhost:3000/api/docs`)
 - Health Check: `http://localhost:3000/api/health`
+
+## API Documentation (Swagger)
+
+Interactive Swagger UI (OpenAPI 3.0) is available at `/api/docs` (with `/api-docs` redirecting to `/api/docs`) and the OpenAPI JSON specification is exposed at `/api/docs.json`:
+
+- **Local Backend:** http://localhost:5000/api/docs
+- **Local OpenAPI JSON:** http://localhost:5000/api/docs.json
+- **Docker Compose:** http://localhost:3000/api/docs
+- **Production (Render):** https://event-ticket-booking-f9t6.onrender.com/api/docs
 
 ## Test Report
 
 ### Backend (`cd backend && npm test`)
 
 - **Runner:** Vitest + Supertest against isolated PostgreSQL schema (`DB_SCHEMA=test_suite`)
-- **Result:** **5 test files passed, 34 tests passed (0 failed)**
+- **Result:** **6 test files passed, 40 tests passed (0 failed)**
   - `tests/health.test.js` — 1 passed (DB connectivity health check)
   - `tests/auth.test.js` — 9 passed (`register`, `login`, bcrypt hashing, duplicate email `409`, `authenticate` & `requireAdmin`)
-  - `tests/events.test.js` — 10 passed (`POST`/`GET`/`GET /search`/`PUT`/`DELETE`, JWT protection, upcoming filter, date/price/text filters, unique `event_code`)
+  - `tests/events.test.js` — 12 passed (`POST`/`GET`/`GET /search`/`PUT`/`DELETE`, JWT protection, upcoming filter, backend pagination `page`/`limit` default 50, date/price/text filters, unique `event_code`)
   - `tests/bookings.test.js` — 12 passed (`POST /api/events/:id/book`, concurrent seat locking, past-event & whole-number validation, `POST /api/events/:id/add-seats`, `GET /api/bookings/me`, owner-only pre-start `POST /api/bookings/:id/cancel`)
-  - `tests/seed.test.js` — 2 passed (seeds demo accounts + 14 sample events and verifies idempotency)
+  - `tests/seed.test.js` — 3 passed (seeds demo accounts + 14 sample events, backfill, and verifies idempotency)
+  - `tests/swagger.test.js` — 3 passed (`/api/docs`, `/api/docs.json`, and `/api-docs` redirect)
 
 ### Frontend (`cd frontend && npm test && npm run build && npm run lint`)
 
-- **Tests:** **1 test file passed, 4 tests passed (0 failed)** (`src/App.test.jsx`)
-- **Production Build:** `vite build` succeeded (22 modules bundled)
+- **Tests:** **1 test file passed, 28 tests passed (0 failed)** (`src/App.test.jsx`)
+- **Production Build:** `vite build` succeeded (49 modules bundled)
 - **Lint:** `oxlint` passed with **0 warnings and 0 errors**
 
 ## Screenshots

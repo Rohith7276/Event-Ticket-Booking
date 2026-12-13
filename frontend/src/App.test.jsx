@@ -257,12 +257,12 @@ describe("Ticket Booking System Frontend", () => {
     expect(heroCounters.length).toBe(3);
     await waitFor(() => {
       const howItWorksTriggers = ScrollTrigger.getAll().filter(
-        (st) => st.vars?.start === "top 85%"
+        (st) => st.vars?.start === "top 90%"
       );
       expect(howItWorksTriggers.length).toBeGreaterThan(0);
       const triggers = ScrollTrigger.getAll().filter(
         (st) =>
-          st.vars?.start === "top 75%" &&
+          st.vars?.start === "top 90%" &&
           typeof st.vars?.onEnter === "function" &&
           typeof st.vars?.onLeaveBack === "function"
       );
@@ -289,7 +289,7 @@ describe("Ticket Booking System Frontend", () => {
     await waitFor(() => {
       const eventTriggers = ScrollTrigger.getAll().filter(
         (st) =>
-          st.vars?.start === "top 75%" &&
+          st.vars?.start === "top 90%" &&
           st.vars?.end === "bottom 10%" &&
           typeof st.vars?.onEnter === "function" &&
           typeof st.vars?.onLeave === "function" &&
@@ -412,7 +412,7 @@ describe("Ticket Booking System Frontend", () => {
     });
   });
 
-  it("hides below-viewport EventsDashboard cards at frame 0 until scrolled to 3/4 viewport height", async () => {
+  it("hides below-viewport EventsDashboard cards at frame 0 until scrolled to 90% viewport height", async () => {
     const originalGetRect = Element.prototype.getBoundingClientRect;
     Element.prototype.getBoundingClientRect = function () {
       if (this.classList?.contains("ticket-slot")) {
@@ -1514,8 +1514,8 @@ describe("Ticket Booking System Frontend", () => {
     );
   });
 
-  it("paginates EventsDashboard and AdminPanel Manage Events, applies GSAP scroll animation on Manage Events rows, and removes Admin Panel navbar tab", async () => {
-    const manyEvents = Array.from({ length: 8 }, (_, idx) => ({
+  it("paginates EventsDashboard via backend with page size 50 and AdminPanel Manage Events, applies GSAP scroll animation on Manage Events rows, and removes Admin Panel navbar tab", async () => {
+    const fiftyFiveEvents = Array.from({ length: 55 }, (_, idx) => ({
       ...sampleEvents[0],
       id: `evt-page-${idx + 1}`,
       event_code: `EVT-P-${idx + 1}`,
@@ -1524,7 +1524,7 @@ describe("Ticket Booking System Frontend", () => {
       seats_available: 10 + idx,
     }));
 
-    // 1. User pagination in EventsDashboard
+    // 1. Backend pagination in EventsDashboard with page size 50
     localStorage.setItem("tb_token", "jwt-token-user");
     localStorage.setItem(
       "tb_user",
@@ -1536,25 +1536,56 @@ describe("Ticket Booking System Frontend", () => {
       })
     );
     window.history.pushState({}, "", "/events");
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => mockJsonResponse({ events: manyEvents }))
-    );
+    const fetchMock = vi.fn((url) => {
+      const parsed = new URL(url, "http://localhost");
+      const page = Number(parsed.searchParams.get("page") || 1);
+      const limit = Number(parsed.searchParams.get("limit") || 50);
+      const slice = fiftyFiveEvents.slice((page - 1) * limit, page * limit);
+      return mockJsonResponse({
+        events: slice,
+        pagination: {
+          page,
+          limit,
+          totalItems: fiftyFiveEvents.length,
+          totalPages: Math.ceil(fiftyFiveEvents.length / limit),
+          hasNextPage: page * limit < fiftyFiveEvents.length,
+          hasPrevPage: page > 1,
+        },
+      });
+    });
+    vi.stubGlobal("fetch", fetchMock);
 
     const { unmount } = render(<App />);
 
     expect(await screen.findByText("Paged Event 1")).toBeInTheDocument();
-    expect(screen.getByText("Paged Event 6")).toBeInTheDocument();
-    expect(screen.queryByText("Paged Event 7")).not.toBeInTheDocument();
+    expect(screen.getByText("Paged Event 50")).toBeInTheDocument();
+    expect(screen.queryByText("Paged Event 51")).not.toBeInTheDocument();
+    expect(screen.getByText(/showing 1–50 of 55/i)).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/events?page=1&limit=50"),
+      expect.any(Object)
+    );
 
     fireEvent.click(screen.getByRole("button", { name: /^next$/i }));
-    expect(await screen.findByText("Paged Event 7")).toBeInTheDocument();
-    expect(screen.getByText("Paged Event 8")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/events?page=2&limit=50"),
+        expect.any(Object)
+      );
+    });
+    expect(await screen.findByText("Paged Event 51")).toBeInTheDocument();
+    expect(screen.getByText("Paged Event 55")).toBeInTheDocument();
     expect(screen.queryByText("Paged Event 1")).not.toBeInTheDocument();
 
     unmount();
     localStorage.clear();
     window.history.replaceState({}, "", "/");
+
+    const manyAdminEvents = fiftyFiveEvents.slice(0, 8);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => mockJsonResponse({ events: manyAdminEvents }))
+    );
 
     // 2. Admin pagination + one-time GSAP animation in Manage Events + no Admin Panel tab in navbar
     localStorage.setItem("tb_token", "jwt-token-admin");
@@ -1716,5 +1747,142 @@ describe("Ticket Booking System Frontend", () => {
     const dotLayers = [...document.querySelectorAll(".editorial-dot-bg")];
     expect(dotLayers).toHaveLength(1);
     expect(dotLayers[0].className).toContain("min-h-screen");
+  });
+
+  it("validates AuthModal, EventsDashboard filter modal, and AdminPanel Create/Edit forms in React before calling API", async () => {
+    const fetchMock = vi.fn(() => mockJsonResponse({ events: [sampleEvents[0]] }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    // 1. AuthModal validation (Login & Register)
+    const { unmount } = render(<App />);
+    const submitLoginBtn = screen.getByRole("button", { name: /^sign in/i });
+    fireEvent.click(submitLoginBtn);
+
+    expect(await screen.findByText("Email is required.")).toBeInTheDocument();
+    expect(screen.getByText("Password is required.")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: "not-an-email" },
+    });
+    expect(screen.queryByText("Email is required.")).not.toBeInTheDocument();
+    fireEvent.click(submitLoginBtn);
+    expect(await screen.findByText("Enter a valid email address.")).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("tab", { name: /^create account$/i }));
+    expect(
+      screen.queryByText("Enter a valid email address.")
+    ).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: "valid@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: "123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^create account/i }));
+    expect(await screen.findByText("Full name is required.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Password must be at least 6 characters.")
+    ).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    unmount();
+
+    // 2. EventsDashboard filter modal validation
+    const onSearch = vi.fn();
+    const { unmount: unmountDashboard } = render(
+      <EventsDashboard
+        events={[sampleEvents[0]]}
+        loading={false}
+        token="jwt-token-user"
+        onSearch={onSearch}
+        onResetSearch={vi.fn()}
+        onBookingSuccess={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /filters/i }));
+    fireEvent.change(screen.getByLabelText(/min price/i), {
+      target: { value: "500" },
+    });
+    fireEvent.change(screen.getByLabelText(/max price/i), {
+      target: { value: "100" },
+    });
+    fireEvent.change(screen.getByLabelText(/from date/i), {
+      target: { value: "2027-05-10T10:00" },
+    });
+    fireEvent.change(screen.getByLabelText(/to date/i), {
+      target: { value: "2027-05-01T10:00" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /apply filters/i }));
+
+    expect(
+      await screen.findByText("Max price must be at least Min price.")
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("To date must be after From date.")
+    ).toBeInTheDocument();
+    expect(onSearch).not.toHaveBeenCalled();
+
+    unmountDashboard();
+
+    // 3. AdminPanel Create & Edit validation
+    localStorage.setItem("tb_token", "jwt-token-admin");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "a-1",
+        name: "Admin",
+        email: "admin@example.com",
+        role: "ADMIN",
+      })
+    );
+    window.history.pushState({}, "", "/admin");
+    fetchMock.mockClear();
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole("button", { name: /\+ create event/i })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /\+ create event/i }));
+    expect(await screen.findByText("Event title is required.")).toBeInTheDocument();
+    expect(screen.getByText("Event code is required.")).toBeInTheDocument();
+    expect(screen.getByText("Category is required.")).toBeInTheDocument();
+    expect(screen.getByText("Venue is required.")).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.some(([, opts]) => opts?.method === "POST")
+    ).toBe(false);
+
+    fireEvent.change(screen.getByLabelText(/banner image url/i), {
+      target: { value: "ftp://invalid.example/banner.png" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /\+ create event/i }));
+    expect(
+      await screen.findByText(
+        "Image URL must be an http(s) URL or start with /."
+      )
+    ).toBeInTheDocument();
+
+    fireEvent.click(await screen.findByRole("button", { name: /^edit$/i }));
+    const editDialog = await screen.findByRole("dialog");
+    fireEvent.change(within(editDialog).getByLabelText(/edit event name/i), {
+      target: { value: "" },
+    });
+    fireEvent.change(within(editDialog).getByLabelText(/edit ticket price/i), {
+      target: { value: "-5" },
+    });
+    fireEvent.click(within(editDialog).getByRole("button", { name: /save changes/i }));
+    expect(
+      await within(editDialog).findByText("Event title is required.")
+    ).toBeInTheDocument();
+    expect(
+      within(editDialog).getByText("Ticket price must be 0 or greater.")
+    ).toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.some(([, opts]) => opts?.method === "PUT")
+    ).toBe(false);
   });
 });

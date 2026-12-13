@@ -340,7 +340,7 @@ export default function HomePage({
                         disabled={
                           nextSeats <= 0 || bookingEventId === nextUpEvent.id
                         }
-                        onClick={() => handleBook(nextUpEvent.id)}
+                        onClick={() => handleBook(nextUpEvent.id, nextSeats)}
                         className="rounded-[10px] bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] disabled:opacity-50 transition cursor-pointer"
                       >
                         {nextSeats <= 0
@@ -400,7 +400,7 @@ export default function HomePage({
                 ticketCount={ticketCounts[event.id] ?? 1}
                 onCountChange={(nextCount) => setTicketCount(event.id, nextCount)}
                 isBooking={bookingEventId === event.id}
-                onBook={() => handleBook(event.id)}
+                onBook={() => handleBook(event.id, event.seats_available)}
                 onSelect={setSelectedEvent}
                 isAdmin={isAdmin}
                 onManage={() => onNavigate("/admin")}

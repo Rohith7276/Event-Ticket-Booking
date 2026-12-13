@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { apiRequest } from "../api/client.js";
 import { useAuthTabTransition } from "../hooks/useGsapAnimations.js";
+import { validateAuthForm } from "../utils/validation.js";
+import FormFieldError from "./FormFieldError.jsx";
 
 function UserIcon() {
   return (
@@ -106,25 +108,45 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState({});
   const fieldsRef = useRef(null);
 
   useAuthTabTransition(fieldsRef, mode);
 
+  const clearFieldError = (field) => {
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: "" } : prev));
+  };
+
+  const handleModeChange = (nextMode) => {
+    setMode(nextMode);
+    setErrors({});
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const validationErrors = validateAuthForm({ mode, name, email, password });
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      return;
+    }
+
+    setErrors({});
     setSubmitting(true);
 
     try {
+      const trimmedName = name.trim();
+      const trimmedEmail = email.trim();
+
       if (mode === "register") {
         await apiRequest("/api/auth/register", {
           method: "POST",
-          body: { name, email, password },
+          body: { name: trimmedName, email: trimmedEmail, password },
         });
       }
 
       const data = await apiRequest("/api/auth/login", {
         method: "POST",
-        body: { email, password },
+        body: { email: trimmedEmail, password },
       });
 
       toast.success(
@@ -178,7 +200,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
           type="button"
           role="tab"
           aria-selected={isLogin}
-          onClick={() => setMode("login")}
+          onClick={() => handleModeChange("login")}
           className={`rounded-lg py-2 text-xs font-bold tracking-wide transition cursor-pointer ${
             isLogin
               ? "bg-[var(--brand-primary)] text-[var(--accent-text)] shadow-xs"
@@ -191,7 +213,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
           type="button"
           role="tab"
           aria-selected={!isLogin}
-          onClick={() => setMode("register")}
+          onClick={() => handleModeChange("register")}
           className={`rounded-lg py-2 text-xs font-bold tracking-wide transition cursor-pointer ${
             !isLogin
               ? "bg-[var(--brand-primary)] text-[var(--accent-text)] shadow-xs"
@@ -202,7 +224,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div ref={fieldsRef} className="auth-form-fields space-y-4">
           {!isLogin && (
             <div>
@@ -220,12 +242,20 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
                   id="auth-name"
                   type="text"
                   required
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={errors.name ? "auth-name-error" : undefined}
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="theme-input auth-input w-full rounded-xl pl-10 pr-3 py-2.5 text-sm transition"
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    clearFieldError("name");
+                  }}
+                  className={`theme-input auth-input w-full rounded-xl pl-10 pr-3 py-2.5 text-sm transition ${
+                    errors.name ? "!border-[#C82323] dark:!border-[#E03E3E]" : ""
+                  }`}
                   placeholder="Jane Doe"
                 />
               </div>
+              <FormFieldError id="auth-name-error" message={errors.name} />
             </div>
           )}
 
@@ -244,12 +274,20 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
                 id="auth-email"
                 type="email"
                 required
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? "auth-email-error" : undefined}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="theme-input auth-input w-full rounded-xl pl-10 pr-3 py-2.5 text-sm transition"
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearFieldError("email");
+                }}
+                className={`theme-input auth-input w-full rounded-xl pl-10 pr-3 py-2.5 text-sm transition ${
+                  errors.email ? "!border-[#C82323] dark:!border-[#E03E3E]" : ""
+                }`}
                 placeholder="you@example.com"
               />
             </div>
+            <FormFieldError id="auth-email-error" message={errors.email} />
           </div>
 
           <div>
@@ -267,11 +305,22 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
                 id="auth-password"
                 type={showPassword ? "text" : "password"}
                 required
-                minLength={6}
+                minLength={isLogin ? undefined : 6}
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={
+                  errors.password ? "auth-password-error" : undefined
+                }
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="theme-input auth-input w-full rounded-xl pl-10 pr-10 py-2.5 text-sm transition"
-                placeholder="At least 6 characters"
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  clearFieldError("password");
+                }}
+                className={`theme-input auth-input w-full rounded-xl pl-10 pr-10 py-2.5 text-sm transition ${
+                  errors.password ? "!border-[#C82323] dark:!border-[#E03E3E]" : ""
+                }`}
+                placeholder={
+                  isLogin ? "Enter your password" : "At least 6 characters"
+                }
               />
               <button
                 type="button"
@@ -282,6 +331,10 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
                 <EyeIcon open={showPassword} />
               </button>
             </div>
+            <FormFieldError
+              id="auth-password-error"
+              message={errors.password}
+            />
           </div>
         </div>
 

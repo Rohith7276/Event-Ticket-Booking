@@ -214,6 +214,14 @@ describe("Events API (/api/events)", () => {
         "EVT-101",
         "EVT-102",
       ]);
+      expect(res.body.pagination).toEqual({
+        page: 1,
+        limit: 50,
+        totalItems: 2,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPrevPage: false,
+      });
 
       const allRes = await request(app)
         .get("/api/events")
@@ -221,6 +229,85 @@ describe("Events API (/api/events)", () => {
         .set("Authorization", `Bearer ${adminToken}`);
       expect(allRes.status).toBe(200);
       expect(allRes.body.events).toHaveLength(3);
+      expect(allRes.body.pagination).toEqual({
+        page: 1,
+        limit: 50,
+        totalItems: 3,
+        totalPages: 1,
+        hasNextPage: false,
+        hasPrevPage: false,
+      });
+    });
+
+    it("paginates GET /api/events and GET /api/events/search on the backend and defaults limit to 50", async () => {
+      await request(app)
+        .post("/api/events")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          event_code: "EVT-103",
+          name: "Jazz Evenings",
+          venue: "Blue Note Hall",
+          category: "Music",
+          date_time: daysFromNow(21),
+          ticket_price: 95.0,
+          seats_available: 120,
+        });
+
+      const page1 = await request(app)
+        .get("/api/events")
+        .query({ page: 1, limit: 2 })
+        .set("Authorization", `Bearer ${userToken}`);
+      expect(page1.status).toBe(200);
+      expect(page1.body.events.map((e) => e.event_code)).toEqual([
+        "EVT-101",
+        "EVT-102",
+      ]);
+      expect(page1.body.pagination).toEqual({
+        page: 1,
+        limit: 2,
+        totalItems: 3,
+        totalPages: 2,
+        hasNextPage: true,
+        hasPrevPage: false,
+      });
+
+      const page2 = await request(app)
+        .get("/api/events")
+        .query({ page: 2, limit: 2 })
+        .set("Authorization", `Bearer ${userToken}`);
+      expect(page2.status).toBe(200);
+      expect(page2.body.events.map((e) => e.event_code)).toEqual(["EVT-103"]);
+      expect(page2.body.pagination).toEqual({
+        page: 2,
+        limit: 2,
+        totalItems: 3,
+        totalPages: 2,
+        hasNextPage: false,
+        hasPrevPage: true,
+      });
+
+      const searchPage2 = await request(app)
+        .get("/api/events/search")
+        .query({ category: "Music", page: 2, limit: 1 })
+        .set("Authorization", `Bearer ${userToken}`);
+      expect(searchPage2.status).toBe(200);
+      expect(searchPage2.body.events.map((e) => e.event_code)).toEqual([
+        "EVT-103",
+      ]);
+      expect(searchPage2.body.pagination).toEqual({
+        page: 2,
+        limit: 1,
+        totalItems: 2,
+        totalPages: 2,
+        hasNextPage: false,
+        hasPrevPage: true,
+      });
+
+      const invalidPage = await request(app)
+        .get("/api/events")
+        .query({ page: 0 })
+        .set("Authorization", `Bearer ${userToken}`);
+      expect(invalidPage.status).toBe(400);
     });
 
     it("filters upcoming events by name, category, venue, date range, and price range", async () => {

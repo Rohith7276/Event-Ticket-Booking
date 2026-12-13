@@ -2,6 +2,7 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import { apiRequest } from "../api/client.js";
 import { formatCurrency } from "../utils/format.js";
+import { validatePositiveWholeNumber } from "../utils/validation.js";
 
 /**
  * Manages per-event ticket quantities, booking submission, and toast feedback.
@@ -17,8 +18,19 @@ export function useTicketBooking(token, onBookingSuccess) {
     }));
   };
 
-  const handleBook = async (eventId) => {
-    const tickets = Number(ticketCounts[eventId] || 1);
+  const handleBook = async (eventId, maxAvailable) => {
+    const rawCount = ticketCounts[eventId] ?? 1;
+    const countError = validatePositiveWholeNumber(
+      rawCount,
+      "Tickets",
+      maxAvailable
+    );
+    if (countError) {
+      toast.error(countError);
+      return;
+    }
+
+    const tickets = Number(rawCount);
     setBookingEventId(eventId);
 
     try {
