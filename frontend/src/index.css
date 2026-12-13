@@ -50,7 +50,7 @@
   --border-accent-soft: rgba(200, 35, 35, 0.2);
   --shadow-card: 0 1px 2px rgba(30, 30, 30, 0.03);
   --shadow-card-hover: 0 6px 16px rgba(30, 30, 30, 0.06);
-  --shadow-ticket-zoom: 0 28px 68px 6px rgba(200, 35, 35, 0.22), 0 38px 88px 10px rgba(30, 30, 30, 0.24);
+  --shadow-ticket-zoom: 0 8px 26px 4px rgba(30, 30, 30, 0.12), 0 10px 38px 6px rgba(200, 35, 35, 0.08);
   --backdrop: rgba(30, 30, 30, 0.4);
 }
 
@@ -103,7 +103,7 @@
   --border-accent-soft: rgba(224, 62, 62, 0.3);
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-card-hover: 0 8px 20px rgba(0, 0, 0, 0.45);
-  --shadow-ticket-zoom: 0 32px 72px 8px rgba(224, 62, 62, 0.28), 0 42px 94px 12px rgba(0, 0, 0, 0.78);
+  --shadow-ticket-zoom: 0 8px 28px 4px rgba(0, 0, 0, 0.45), 0 12px 42px 6px rgba(224, 62, 62, 0.14);
   --backdrop: rgba(0, 0, 0, 0.72);
 }
 

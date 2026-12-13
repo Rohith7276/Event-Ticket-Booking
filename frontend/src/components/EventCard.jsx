@@ -44,7 +44,7 @@ export default function EventCard({
       stubRef.current,
       { y: 0, scale: 0.95, rotation: 0, opacity: 0 },
       {
-        y: 66,
+        y: 70,
         scale: 1.01,
         rotation: -1.4,
         opacity: 1,
@@ -152,7 +152,7 @@ export default function EventCard({
       {showcaseOpen && (
         <div
           ref={stubRef}
-          className="ticket-showcase-stub absolute inset-x-1.5 bottom-0 z-0 rounded-b-[20px] rounded-t-xl border border-[var(--border-accent-soft)] bg-[var(--bg-surface-elevated)] px-4 pb-3 pt-7 shadow-2xl"
+          className="ticket-showcase-stub absolute inset-x-1.5 bottom-0 z-0 rounded-b-[20px] rounded-t-xl border border-[var(--border-accent-soft)] bg-[var(--bg-surface)] px-4 pb-3 pt-7 shadow-lg"
         >
           <div className="flex items-center justify-between gap-2 border-t border-dashed border-[var(--border-dashed)] pt-2">
             <span className="rounded-full bg-[var(--bg-danger-soft)] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--accent)]">
