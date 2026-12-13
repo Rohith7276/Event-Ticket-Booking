@@ -79,7 +79,7 @@ export function useScrollReveal(
         const tween = gsap
           .fromTo(
             card,
-            { y: 28, scale: 0.97, opacity: 0.25 },
+            { y: 28, scale: 0.97, opacity: 0 },
             {
               y: 0,
               scale: 1,
