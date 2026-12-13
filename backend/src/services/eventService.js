@@ -41,12 +41,41 @@ export async function createEvent(data) {
   return result.rows[0];
 }
 
-export async function listEvents({ includePast = false } = {}) {
+async function fetchPaginatedEvents(whereClause, params, page = 1, limit = 50) {
+  const offset = (page - 1) * limit;
+  const countQuery = `SELECT COUNT(*)::int AS total FROM events ${whereClause}`;
+  const dataQuery = `SELECT * FROM events ${whereClause} ORDER BY date_time ASC, created_at ASC LIMIT $${
+    params.length + 1
+  } OFFSET $${params.length + 2}`;
+
+  const [countResult, dataResult] = await Promise.all([
+    pool.query(countQuery, params),
+    pool.query(dataQuery, [...params, limit, offset]),
+  ]);
+
+  const totalItems = countResult.rows[0]?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalItems / limit));
+
+  return {
+    events: dataResult.rows,
+    pagination: {
+      page,
+      limit,
+      totalItems,
+      totalPages,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1,
+    },
+  };
+}
+
+export async function listEvents({
+  includePast = false,
+  page = 1,
+  limit = 50,
+} = {}) {
   const whereClause = includePast ? "" : "WHERE date_time > NOW()";
-  const result = await pool.query(
-    `SELECT * FROM events ${whereClause} ORDER BY date_time ASC, created_at ASC`
-  );
-  return result.rows;
+  return fetchPaginatedEvents(whereClause, [], page, limit);
 }
 
 function buildSearchWhereClause(filters) {
@@ -97,13 +126,12 @@ function buildSearchWhereClause(filters) {
   return { whereClause, params };
 }
 
-export async function searchEvents(filters = {}) {
+export async function searchEvents(
+  filters = {},
+  { page = 1, limit = 50 } = {}
+) {
   const { whereClause, params } = buildSearchWhereClause(filters);
-  const result = await pool.query(
-    `SELECT * FROM events ${whereClause} ORDER BY date_time ASC, created_at ASC`,
-    params
-  );
-  return result.rows;
+  return fetchPaginatedEvents(whereClause, params, page, limit);
 }
 
 export async function getEventById(id) {

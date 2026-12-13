@@ -20,6 +20,21 @@ import AdminPanel from "./components/AdminPanel.jsx";
 import ProfilePage from "./components/ProfilePage.jsx";
 
 const VALID_ROUTES = new Set(["/", "/events", "/bookings", "/admin", "/profile"]);
+const USER_EVENTS_PAGE_SIZE = 50;
+const ADMIN_EVENTS_PAGE_SIZE = 500;
+
+function normalizePagination(data, page, limit) {
+  const fallbackTotal = (data?.events || []).length;
+  if (data?.pagination) {
+    return data.pagination;
+  }
+  return {
+    page,
+    limit,
+    totalItems: fallbackTotal,
+    totalPages: Math.max(1, Math.ceil(fallbackTotal / limit)),
+  };
+}
 
 function loadStoredAuth() {
   try {
@@ -44,6 +59,12 @@ function AppRoutes() {
   const [theme, setTheme] = useState(loadStoredTheme);
 
   const [events, setEvents] = useState([]);
+  const [eventsPagination, setEventsPagination] = useState({
+    page: 1,
+    limit: USER_EVENTS_PAGE_SIZE,
+    totalItems: 0,
+    totalPages: 1,
+  });
   const [eventsLoading, setEventsLoading] = useState(
     () => Boolean(initial.token && initial.user)
   );
@@ -91,18 +112,35 @@ function AppRoutes() {
   );
 
   const fetchEvents = useCallback(
-    async (authToken = token, includePast = false) => {
+    async (
+      authToken = token,
+      includePast = false,
+      page = 1,
+      limit = includePast ? ADMIN_EVENTS_PAGE_SIZE : USER_EVENTS_PAGE_SIZE
+    ) => {
       if (!authToken) {
         setEvents([]);
+        setEventsPagination({
+          page: 1,
+          limit: USER_EVENTS_PAGE_SIZE,
+          totalItems: 0,
+          totalPages: 1,
+        });
         return;
       }
       setEventsLoading(true);
       try {
-        const path = includePast
-          ? "/api/events?includePast=true"
-          : "/api/events";
-        const data = await apiRequest(path, { token: authToken });
+        const params = new URLSearchParams();
+        if (includePast) {
+          params.set("includePast", "true");
+        }
+        params.set("page", String(page));
+        params.set("limit", String(limit));
+        const data = await apiRequest(`/api/events?${params.toString()}`, {
+          token: authToken,
+        });
         setEvents(data.events || []);
+        setEventsPagination(normalizePagination(data, page, limit));
       } catch (err) {
         toast.error(err.message);
       } finally {
@@ -113,7 +151,17 @@ function AppRoutes() {
   );
 
   const searchEvents = useCallback(
-    async ({ q, category, venue, from, to, minPrice, maxPrice }) => {
+    async ({
+      q,
+      category,
+      venue,
+      from,
+      to,
+      minPrice,
+      maxPrice,
+      page = 1,
+      limit = USER_EVENTS_PAGE_SIZE,
+    }) => {
       if (!token) return;
       const params = new URLSearchParams();
       if (q) params.set("q", q);
@@ -124,17 +172,33 @@ function AppRoutes() {
       if (minPrice) params.set("minPrice", minPrice);
       if (maxPrice) params.set("maxPrice", maxPrice);
 
-      const qs = params.toString();
-      if (!qs) {
+      const hasFilters = Boolean(params.toString());
+      if (!hasFilters) {
         activeSearchFiltersRef.current = null;
-        return fetchEvents(token, false);
+        return fetchEvents(token, false, page, limit);
       }
 
-      activeSearchFiltersRef.current = { q, category, venue, from, to, minPrice, maxPrice };
+      activeSearchFiltersRef.current = {
+        q,
+        category,
+        venue,
+        from,
+        to,
+        minPrice,
+        maxPrice,
+        page,
+        limit,
+      };
+      params.set("page", String(page));
+      params.set("limit", String(limit));
       setEventsLoading(true);
       try {
-        const data = await apiRequest(`/api/events/search?${qs}`, { token });
+        const data = await apiRequest(
+          `/api/events/search?${params.toString()}`,
+          { token }
+        );
         setEvents(data.events || []);
+        setEventsPagination(normalizePagination(data, page, limit));
       } catch (err) {
         toast.error(err.message);
       } finally {
@@ -142,6 +206,20 @@ function AppRoutes() {
       }
     },
     [fetchEvents, token]
+  );
+
+  const handleEventsPageChange = useCallback(
+    (nextPage) => {
+      if (activeSearchFiltersRef.current) {
+        return searchEvents({
+          ...activeSearchFiltersRef.current,
+          page: nextPage,
+          limit: USER_EVENTS_PAGE_SIZE,
+        });
+      }
+      return fetchEvents(token, false, nextPage, USER_EVENTS_PAGE_SIZE);
+    },
+    [fetchEvents, searchEvents, token]
   );
 
   const fetchBookings = useCallback(async (authToken) => {
@@ -166,12 +244,16 @@ function AppRoutes() {
     }
     let cancelled = false;
     const includePast = currentPath === "/admin" && user?.role === "ADMIN";
-    const path = includePast ? "/api/events?includePast=true" : "/api/events";
+    const limit = includePast ? ADMIN_EVENTS_PAGE_SIZE : USER_EVENTS_PAGE_SIZE;
+    const path = includePast
+      ? `/api/events?includePast=true&page=1&limit=${limit}`
+      : `/api/events?page=1&limit=${limit}`;
 
     apiRequest(path, { token })
       .then((data) => {
         if (!cancelled) {
           setEvents(data.events || []);
+          setEventsPagination(normalizePagination(data, 1, limit));
         }
       })
       .catch((err) => {
@@ -231,6 +313,12 @@ function AppRoutes() {
     setToken("");
     setUser(null);
     setEvents([]);
+    setEventsPagination({
+      page: 1,
+      limit: USER_EVENTS_PAGE_SIZE,
+      totalItems: 0,
+      totalPages: 1,
+    });
     setBookings([]);
     localStorage.removeItem("tb_token");
     localStorage.removeItem("tb_user");
@@ -339,21 +427,28 @@ function AppRoutes() {
                   ) : (
                     <EventsDashboard
                       events={events}
+                      pagination={eventsPagination}
                       loading={eventsLoading}
                       token={token}
                       theme={theme}
                       isAdmin={isAdmin}
                       onNavigate={navigate}
+                      onPageChange={handleEventsPageChange}
                       onSearch={searchEvents}
                       onResetSearch={() => {
                         activeSearchFiltersRef.current = null;
-                        fetchEvents(token, false);
+                        fetchEvents(token, false, 1, USER_EVENTS_PAGE_SIZE);
                       }}
                       onBookingSuccess={() => {
                         if (activeSearchFiltersRef.current) {
                           searchEvents(activeSearchFiltersRef.current);
                         } else {
-                          fetchEvents(token, false);
+                          fetchEvents(
+                            token,
+                            false,
+                            eventsPagination.page,
+                            USER_EVENTS_PAGE_SIZE
+                          );
                         }
                         fetchBookings(token);
                       }}

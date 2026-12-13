@@ -7,7 +7,12 @@ import {
   formatEventDate,
   isEventStarted,
 } from "../utils/format.js";
+import {
+  validateEventForm,
+  validatePositiveWholeNumber,
+} from "../utils/validation.js";
 import EventDetailsModal from "./EventDetailsModal.jsx";
+import FormFieldError from "./FormFieldError.jsx";
 import PaginationControls from "./PaginationControls.jsx";
 
 const EVENT_CATEGORIES = ["Concert", "Conference", "Sports", "Theatre"];
@@ -59,6 +64,17 @@ function toDatetimeLocalValue(isoString) {
   )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function errorInputState(errors, prefix, field) {
+  const hasError = Boolean(errors[field]);
+  return {
+    ariaInvalid: hasError,
+    ariaDescribedBy: hasError ? `${prefix}-${field}-error` : undefined,
+    errorClass: hasError ? "!border-[#C82323] dark:!border-[#E03E3E]" : "",
+    errorId: `${prefix}-${field}-error`,
+    message: errors[field],
+  };
+}
+
 export default function AdminPanel({
   events,
   token,
@@ -66,11 +82,13 @@ export default function AdminPanel({
   onRefresh,
 }) {
   const [eventForm, setEventForm] = useState(initialEventForm);
+  const [createErrors, setCreateErrors] = useState({});
   const [createOpen, setCreateOpen] = useState(true);
   const [manageSearch, setManageSearch] = useState("");
   const [managePage, setManagePage] = useState(1);
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState(initialEventForm);
+  const [editErrors, setEditErrors] = useState({});
   const [rowSeatCounts, setRowSeatCounts] = useState({});
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [previewEvent, setPreviewEvent] = useState(null);
@@ -112,8 +130,25 @@ export default function AdminPanel({
     `${manageSignature}|page:${safePage}|${theme}`
   );
 
+  const updateCreateField = (field, value) => {
+    setEventForm((f) => ({ ...f, [field]: value }));
+    setCreateErrors((prev) => (prev[field] ? { ...prev, [field]: "" } : prev));
+  };
+
+  const updateEditField = (field, value) => {
+    setEditForm((f) => ({ ...f, [field]: value }));
+    setEditErrors((prev) => (prev[field] ? { ...prev, [field]: "" } : prev));
+  };
+
   const handleCreateEvent = async (e) => {
     e.preventDefault();
+    const validationErrors = validateEventForm(eventForm);
+    if (Object.keys(validationErrors).length > 0) {
+      setCreateErrors(validationErrors);
+      return;
+    }
+
+    setCreateErrors({});
     try {
       await apiRequest("/api/events", {
         method: "POST",
@@ -130,6 +165,7 @@ export default function AdminPanel({
 
   const startEditing = (ev) => {
     setEditingId(ev.id);
+    setEditErrors({});
     setEditForm({
       event_code: ev.event_code,
       name: ev.name,
@@ -150,6 +186,13 @@ export default function AdminPanel({
 
   const handleUpdateEvent = async (e) => {
     e.preventDefault();
+    const validationErrors = validateEventForm(editForm);
+    if (Object.keys(validationErrors).length > 0) {
+      setEditErrors(validationErrors);
+      return;
+    }
+
+    setEditErrors({});
     try {
       await apiRequest(`/api/events/${editingId}`, {
         method: "PUT",
@@ -166,6 +209,11 @@ export default function AdminPanel({
 
   const addSeatsToEvent = async (targetId, seatDelta) => {
     if (!targetId) {
+      return;
+    }
+    const seatError = validatePositiveWholeNumber(seatDelta, "Seats to add");
+    if (seatError) {
+      toast.error(seatError);
       return;
     }
     try {
@@ -235,238 +283,345 @@ export default function AdminPanel({
         </div>
 
         {createOpen && (
-          <form onSubmit={handleCreateEvent} className="space-y-4">
+          <form onSubmit={handleCreateEvent} noValidate className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label
-                  htmlFor="create-event-name"
-                  className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
-                >
-                  Event Title
-                </label>
-                <input
-                  id="create-event-name"
-                  type="text"
-                  required
-                  placeholder="Event Name"
-                  value={eventForm.name}
-                  onChange={(e) =>
-                    setEventForm((f) => ({ ...f, name: e.target.value }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
+              {(() => {
+                const nameErr = errorInputState(createErrors, "create", "name");
+                const codeErr = errorInputState(
+                  createErrors,
+                  "create",
+                  "event_code"
+                );
+                const catErr = errorInputState(
+                  createErrors,
+                  "create",
+                  "category"
+                );
+                const venueErr = errorInputState(
+                  createErrors,
+                  "create",
+                  "venue"
+                );
+                const dateErr = errorInputState(
+                  createErrors,
+                  "create",
+                  "date_time"
+                );
+                const priceErr = errorInputState(
+                  createErrors,
+                  "create",
+                  "ticket_price"
+                );
+                const seatsErr = errorInputState(
+                  createErrors,
+                  "create",
+                  "seats_available"
+                );
+                const imageErr = errorInputState(
+                  createErrors,
+                  "create",
+                  "image_url"
+                );
+                const orgErr = errorInputState(
+                  createErrors,
+                  "create",
+                  "organizer"
+                );
+                const durErr = errorInputState(
+                  createErrors,
+                  "create",
+                  "duration_minutes"
+                );
 
-              <div>
-                <label
-                  htmlFor="create-event-code"
-                  className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
-                >
-                  Event Code
-                </label>
-                <input
-                  id="create-event-code"
-                  type="text"
-                  required
-                  placeholder="Event Code (e.g. EVT-CONCERT-02)"
-                  value={eventForm.event_code}
-                  onChange={(e) =>
-                    setEventForm((f) => ({ ...f, event_code: e.target.value }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
+                return (
+                  <>
+                    <div>
+                      <label
+                        htmlFor="create-event-name"
+                        className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                      >
+                        Event Title
+                      </label>
+                      <input
+                        id="create-event-name"
+                        type="text"
+                        required
+                        aria-invalid={nameErr.ariaInvalid}
+                        aria-describedby={nameErr.ariaDescribedBy}
+                        placeholder="Event Name"
+                        value={eventForm.name}
+                        onChange={(e) =>
+                          updateCreateField("name", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${nameErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={nameErr.errorId}
+                        message={nameErr.message}
+                      />
+                    </div>
 
-              <div>
-                <label
-                  htmlFor="create-event-category"
-                  className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
-                >
-                  Category
-                </label>
-                <select
-                  id="create-event-category"
-                  required
-                  aria-label="Category"
-                  value={eventForm.category}
-                  onChange={(e) =>
-                    setEventForm((f) => ({ ...f, category: e.target.value }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                >
-                  <option value="">Select Category</option>
-                  {EVENT_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                    <div>
+                      <label
+                        htmlFor="create-event-code"
+                        className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                      >
+                        Event Code
+                      </label>
+                      <input
+                        id="create-event-code"
+                        type="text"
+                        required
+                        aria-invalid={codeErr.ariaInvalid}
+                        aria-describedby={codeErr.ariaDescribedBy}
+                        placeholder="Event Code (e.g. EVT-CONCERT-02)"
+                        value={eventForm.event_code}
+                        onChange={(e) =>
+                          updateCreateField("event_code", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${codeErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={codeErr.errorId}
+                        message={codeErr.message}
+                      />
+                    </div>
 
-              <div>
-                <label
-                  htmlFor="create-event-venue"
-                  className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
-                >
-                  Venue
-                </label>
-                <input
-                  id="create-event-venue"
-                  type="text"
-                  required
-                  placeholder="Venue"
-                  value={eventForm.venue}
-                  onChange={(e) =>
-                    setEventForm((f) => ({ ...f, venue: e.target.value }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
+                    <div>
+                      <label
+                        htmlFor="create-event-category"
+                        className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                      >
+                        Category
+                      </label>
+                      <select
+                        id="create-event-category"
+                        required
+                        aria-label="Category"
+                        aria-invalid={catErr.ariaInvalid}
+                        aria-describedby={catErr.ariaDescribedBy}
+                        value={eventForm.category}
+                        onChange={(e) =>
+                          updateCreateField("category", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${catErr.errorClass}`}
+                      >
+                        <option value="">Select Category</option>
+                        {EVENT_CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                      <FormFieldError
+                        id={catErr.errorId}
+                        message={catErr.message}
+                      />
+                    </div>
 
-              <div>
-                <label
-                  htmlFor="create-event-datetime"
-                  className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
-                >
-                  Date &amp; Time
-                </label>
-                <input
-                  id="create-event-datetime"
-                  type="datetime-local"
-                  required
-                  value={eventForm.date_time}
-                  onChange={(e) =>
-                    setEventForm((f) => ({ ...f, date_time: e.target.value }))
-                  }
-                  className="theme-input dark:[color-scheme:dark] w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
+                    <div>
+                      <label
+                        htmlFor="create-event-venue"
+                        className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                      >
+                        Venue
+                      </label>
+                      <input
+                        id="create-event-venue"
+                        type="text"
+                        required
+                        aria-invalid={venueErr.ariaInvalid}
+                        aria-describedby={venueErr.ariaDescribedBy}
+                        placeholder="Venue"
+                        value={eventForm.venue}
+                        onChange={(e) =>
+                          updateCreateField("venue", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${venueErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={venueErr.errorId}
+                        message={venueErr.message}
+                      />
+                    </div>
 
-              <div>
-                <label
-                  htmlFor="create-event-price"
-                  className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
-                >
-                  Ticket Price (₹)
-                </label>
-                <input
-                  id="create-event-price"
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  required
-                  placeholder="Ticket Price (₹)"
-                  value={eventForm.ticket_price}
-                  onChange={(e) =>
-                    setEventForm((f) => ({ ...f, ticket_price: e.target.value }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
+                    <div>
+                      <label
+                        htmlFor="create-event-datetime"
+                        className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                      >
+                        Date &amp; Time
+                      </label>
+                      <input
+                        id="create-event-datetime"
+                        type="datetime-local"
+                        required
+                        aria-invalid={dateErr.ariaInvalid}
+                        aria-describedby={dateErr.ariaDescribedBy}
+                        value={eventForm.date_time}
+                        onChange={(e) =>
+                          updateCreateField("date_time", e.target.value)
+                        }
+                        className={`theme-input dark:[color-scheme:dark] w-full rounded-xl px-3 py-2 text-sm ${dateErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={dateErr.errorId}
+                        message={dateErr.message}
+                      />
+                    </div>
 
-              <div>
-                <label
-                  htmlFor="create-event-seats"
-                  className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
-                >
-                  Total Seats
-                </label>
-                <input
-                  id="create-event-seats"
-                  type="number"
-                  min={0}
-                  required
-                  placeholder="Initial Seats"
-                  value={eventForm.seats_available}
-                  onChange={(e) =>
-                    setEventForm((f) => ({
-                      ...f,
-                      seats_available: e.target.value,
-                    }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
+                    <div>
+                      <label
+                        htmlFor="create-event-price"
+                        className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                      >
+                        Ticket Price (₹)
+                      </label>
+                      <input
+                        id="create-event-price"
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        required
+                        aria-invalid={priceErr.ariaInvalid}
+                        aria-describedby={priceErr.ariaDescribedBy}
+                        placeholder="Ticket Price (₹)"
+                        value={eventForm.ticket_price}
+                        onChange={(e) =>
+                          updateCreateField("ticket_price", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${priceErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={priceErr.errorId}
+                        message={priceErr.message}
+                      />
+                    </div>
 
-              <div>
-                <label
-                  htmlFor="create-event-image"
-                  className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
-                >
-                  Banner Image URL (Optional)
-                </label>
-                <input
-                  id="create-event-image"
-                  type="text"
-                  placeholder="Banner Image URL (optional)"
-                  value={eventForm.image_url}
-                  onChange={(e) =>
-                    setEventForm((f) => ({ ...f, image_url: e.target.value }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
+                    <div>
+                      <label
+                        htmlFor="create-event-seats"
+                        className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                      >
+                        Total Seats
+                      </label>
+                      <input
+                        id="create-event-seats"
+                        type="number"
+                        min={0}
+                        required
+                        aria-invalid={seatsErr.ariaInvalid}
+                        aria-describedby={seatsErr.ariaDescribedBy}
+                        placeholder="Initial Seats"
+                        value={eventForm.seats_available}
+                        onChange={(e) =>
+                          updateCreateField("seats_available", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${seatsErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={seatsErr.errorId}
+                        message={seatsErr.message}
+                      />
+                    </div>
 
-              <div>
-                <label
-                  htmlFor="create-event-organizer"
-                  className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
-                >
-                  Organizer (Optional)
-                </label>
-                <input
-                  id="create-event-organizer"
-                  type="text"
-                  placeholder="Organizer (optional)"
-                  value={eventForm.organizer}
-                  onChange={(e) =>
-                    setEventForm((f) => ({ ...f, organizer: e.target.value }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
+                    <div>
+                      <label
+                        htmlFor="create-event-image"
+                        className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                      >
+                        Banner Image URL (Optional)
+                      </label>
+                      <input
+                        id="create-event-image"
+                        type="text"
+                        aria-invalid={imageErr.ariaInvalid}
+                        aria-describedby={imageErr.ariaDescribedBy}
+                        placeholder="Banner Image URL (optional)"
+                        value={eventForm.image_url}
+                        onChange={(e) =>
+                          updateCreateField("image_url", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${imageErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={imageErr.errorId}
+                        message={imageErr.message}
+                      />
+                    </div>
 
-              <div>
-                <label
-                  htmlFor="create-event-duration"
-                  className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
-                >
-                  Duration (Minutes)
-                </label>
-                <input
-                  id="create-event-duration"
-                  type="number"
-                  min={1}
-                  placeholder="Duration (minutes)"
-                  value={eventForm.duration_minutes}
-                  onChange={(e) =>
-                    setEventForm((f) => ({
-                      ...f,
-                      duration_minutes: e.target.value,
-                    }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
+                    <div>
+                      <label
+                        htmlFor="create-event-organizer"
+                        className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                      >
+                        Organizer (Optional)
+                      </label>
+                      <input
+                        id="create-event-organizer"
+                        type="text"
+                        aria-invalid={orgErr.ariaInvalid}
+                        aria-describedby={orgErr.ariaDescribedBy}
+                        placeholder="Organizer (optional)"
+                        value={eventForm.organizer}
+                        onChange={(e) =>
+                          updateCreateField("organizer", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${orgErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={orgErr.errorId}
+                        message={orgErr.message}
+                      />
+                    </div>
 
-              <div className="md:col-span-2">
-                <label
-                  htmlFor="create-event-description"
-                  className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
-                >
-                  Event Description
-                </label>
-                <textarea
-                  id="create-event-description"
-                  rows={2}
-                  placeholder="Event Description (optional)"
-                  value={eventForm.description}
-                  onChange={(e) =>
-                    setEventForm((f) => ({ ...f, description: e.target.value }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
+                    <div>
+                      <label
+                        htmlFor="create-event-duration"
+                        className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                      >
+                        Duration (Minutes)
+                      </label>
+                      <input
+                        id="create-event-duration"
+                        type="number"
+                        min={1}
+                        aria-invalid={durErr.ariaInvalid}
+                        aria-describedby={durErr.ariaDescribedBy}
+                        placeholder="Duration (minutes)"
+                        value={eventForm.duration_minutes}
+                        onChange={(e) =>
+                          updateCreateField("duration_minutes", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${durErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={durErr.errorId}
+                        message={durErr.message}
+                      />
+                    </div>
+
+                    <div className="md:col-span-2">
+                      <label
+                        htmlFor="create-event-description"
+                        className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
+                      >
+                        Event Description
+                      </label>
+                      <textarea
+                        id="create-event-description"
+                        rows={2}
+                        placeholder="Event Description (optional)"
+                        value={eventForm.description}
+                        onChange={(e) =>
+                          updateCreateField("description", e.target.value)
+                        }
+                        className="theme-input w-full rounded-xl px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </>
+                );
+              })()}
             </div>
 
             <div className="flex justify-end">
@@ -495,6 +650,7 @@ export default function AdminPanel({
         >
           <form
             onSubmit={handleUpdateEvent}
+            noValidate
             className="surface-card w-full max-w-3xl max-h-[90vh] overflow-y-auto bg-white dark:bg-[#181715] border-[var(--border-accent-soft)] p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
@@ -513,219 +669,309 @@ export default function AdminPanel({
               </button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              <div>
-                <label
-                  htmlFor="edit-event-code"
-                  className="block text-xs text-[var(--text-secondary)] mb-1"
-                >
-                  Edit Event Code
-                </label>
-                <input
-                  id="edit-event-code"
-                  type="text"
-                  required
-                  value={editForm.event_code}
-                  onChange={(e) =>
-                    setEditForm((f) => ({ ...f, event_code: e.target.value }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="edit-event-name"
-                  className="block text-xs text-[var(--text-secondary)] mb-1"
-                >
-                  Edit Event Name
-                </label>
-                <input
-                  id="edit-event-name"
-                  type="text"
-                  required
-                  value={editForm.name}
-                  onChange={(e) =>
-                    setEditForm((f) => ({ ...f, name: e.target.value }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="edit-event-venue"
-                  className="block text-xs text-[var(--text-secondary)] mb-1"
-                >
-                  Edit Venue
-                </label>
-                <input
-                  id="edit-event-venue"
-                  type="text"
-                  required
-                  value={editForm.venue}
-                  onChange={(e) =>
-                    setEditForm((f) => ({ ...f, venue: e.target.value }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="edit-event-category"
-                  className="block text-xs text-[var(--text-secondary)] mb-1"
-                >
-                  Edit Category
-                </label>
-                <input
-                  id="edit-event-category"
-                  type="text"
-                  required
-                  value={editForm.category}
-                  onChange={(e) =>
-                    setEditForm((f) => ({ ...f, category: e.target.value }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="edit-event-datetime"
-                  className="block text-xs text-[var(--text-secondary)] mb-1"
-                >
-                  Edit Date &amp; Time
-                </label>
-                <input
-                  id="edit-event-datetime"
-                  type="datetime-local"
-                  required
-                  value={editForm.date_time}
-                  onChange={(e) =>
-                    setEditForm((f) => ({ ...f, date_time: e.target.value }))
-                  }
-                  className="theme-input dark:[color-scheme:dark] w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="edit-event-price"
-                  className="block text-xs text-[var(--text-secondary)] mb-1"
-                >
-                  Edit Ticket Price (₹)
-                </label>
-                <input
-                  id="edit-event-price"
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  required
-                  value={editForm.ticket_price}
-                  onChange={(e) =>
-                    setEditForm((f) => ({ ...f, ticket_price: e.target.value }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="edit-event-seats"
-                  className="block text-xs text-[var(--text-secondary)] mb-1"
-                >
-                  Edit Seats Available
-                </label>
-                <input
-                  id="edit-event-seats"
-                  type="number"
-                  min={0}
-                  required
-                  value={editForm.seats_available}
-                  onChange={(e) =>
-                    setEditForm((f) => ({
-                      ...f,
-                      seats_available: e.target.value,
-                    }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="edit-event-duration"
-                  className="block text-xs text-[var(--text-secondary)] mb-1"
-                >
-                  Edit Duration (minutes)
-                </label>
-                <input
-                  id="edit-event-duration"
-                  type="number"
-                  min={1}
-                  value={editForm.duration_minutes}
-                  onChange={(e) =>
-                    setEditForm((f) => ({
-                      ...f,
-                      duration_minutes: e.target.value,
-                    }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="edit-event-organizer"
-                  className="block text-xs text-[var(--text-secondary)] mb-1"
-                >
-                  Edit Organizer
-                </label>
-                <input
-                  id="edit-event-organizer"
-                  type="text"
-                  value={editForm.organizer}
-                  onChange={(e) =>
-                    setEditForm((f) => ({
-                      ...f,
-                      organizer: e.target.value,
-                    }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="sm:col-span-2 lg:col-span-3">
-                <label
-                  htmlFor="edit-event-image"
-                  className="block text-xs text-[var(--text-secondary)] mb-1"
-                >
-                  Edit Banner Image URL
-                </label>
-                <input
-                  id="edit-event-image"
-                  type="text"
-                  value={editForm.image_url}
-                  onChange={(e) =>
-                    setEditForm((f) => ({
-                      ...f,
-                      image_url: e.target.value,
-                    }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="sm:col-span-2 lg:col-span-3">
-                <label
-                  htmlFor="edit-event-description"
-                  className="block text-xs text-[var(--text-secondary)] mb-1"
-                >
-                  Edit Description
-                </label>
-                <textarea
-                  id="edit-event-description"
-                  rows={2}
-                  value={editForm.description}
-                  onChange={(e) =>
-                    setEditForm((f) => ({
-                      ...f,
-                      description: e.target.value,
-                    }))
-                  }
-                  className="theme-input w-full rounded-xl px-3 py-2 text-sm"
-                />
-              </div>
+              {(() => {
+                const codeErr = errorInputState(
+                  editErrors,
+                  "edit",
+                  "event_code"
+                );
+                const nameErr = errorInputState(editErrors, "edit", "name");
+                const venueErr = errorInputState(editErrors, "edit", "venue");
+                const catErr = errorInputState(editErrors, "edit", "category");
+                const dateErr = errorInputState(
+                  editErrors,
+                  "edit",
+                  "date_time"
+                );
+                const priceErr = errorInputState(
+                  editErrors,
+                  "edit",
+                  "ticket_price"
+                );
+                const seatsErr = errorInputState(
+                  editErrors,
+                  "edit",
+                  "seats_available"
+                );
+                const durErr = errorInputState(
+                  editErrors,
+                  "edit",
+                  "duration_minutes"
+                );
+                const orgErr = errorInputState(
+                  editErrors,
+                  "edit",
+                  "organizer"
+                );
+                const imageErr = errorInputState(
+                  editErrors,
+                  "edit",
+                  "image_url"
+                );
+
+                return (
+                  <>
+                    <div>
+                      <label
+                        htmlFor="edit-event-code"
+                        className="block text-xs text-[var(--text-secondary)] mb-1"
+                      >
+                        Edit Event Code
+                      </label>
+                      <input
+                        id="edit-event-code"
+                        type="text"
+                        required
+                        aria-invalid={codeErr.ariaInvalid}
+                        aria-describedby={codeErr.ariaDescribedBy}
+                        value={editForm.event_code}
+                        onChange={(e) =>
+                          updateEditField("event_code", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${codeErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={codeErr.errorId}
+                        message={codeErr.message}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-event-name"
+                        className="block text-xs text-[var(--text-secondary)] mb-1"
+                      >
+                        Edit Event Name
+                      </label>
+                      <input
+                        id="edit-event-name"
+                        type="text"
+                        required
+                        aria-invalid={nameErr.ariaInvalid}
+                        aria-describedby={nameErr.ariaDescribedBy}
+                        value={editForm.name}
+                        onChange={(e) =>
+                          updateEditField("name", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${nameErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={nameErr.errorId}
+                        message={nameErr.message}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-event-venue"
+                        className="block text-xs text-[var(--text-secondary)] mb-1"
+                      >
+                        Edit Venue
+                      </label>
+                      <input
+                        id="edit-event-venue"
+                        type="text"
+                        required
+                        aria-invalid={venueErr.ariaInvalid}
+                        aria-describedby={venueErr.ariaDescribedBy}
+                        value={editForm.venue}
+                        onChange={(e) =>
+                          updateEditField("venue", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${venueErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={venueErr.errorId}
+                        message={venueErr.message}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-event-category"
+                        className="block text-xs text-[var(--text-secondary)] mb-1"
+                      >
+                        Edit Category
+                      </label>
+                      <input
+                        id="edit-event-category"
+                        type="text"
+                        required
+                        aria-invalid={catErr.ariaInvalid}
+                        aria-describedby={catErr.ariaDescribedBy}
+                        value={editForm.category}
+                        onChange={(e) =>
+                          updateEditField("category", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${catErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={catErr.errorId}
+                        message={catErr.message}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-event-datetime"
+                        className="block text-xs text-[var(--text-secondary)] mb-1"
+                      >
+                        Edit Date &amp; Time
+                      </label>
+                      <input
+                        id="edit-event-datetime"
+                        type="datetime-local"
+                        required
+                        aria-invalid={dateErr.ariaInvalid}
+                        aria-describedby={dateErr.ariaDescribedBy}
+                        value={editForm.date_time}
+                        onChange={(e) =>
+                          updateEditField("date_time", e.target.value)
+                        }
+                        className={`theme-input dark:[color-scheme:dark] w-full rounded-xl px-3 py-2 text-sm ${dateErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={dateErr.errorId}
+                        message={dateErr.message}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-event-price"
+                        className="block text-xs text-[var(--text-secondary)] mb-1"
+                      >
+                        Edit Ticket Price (₹)
+                      </label>
+                      <input
+                        id="edit-event-price"
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        required
+                        aria-invalid={priceErr.ariaInvalid}
+                        aria-describedby={priceErr.ariaDescribedBy}
+                        value={editForm.ticket_price}
+                        onChange={(e) =>
+                          updateEditField("ticket_price", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${priceErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={priceErr.errorId}
+                        message={priceErr.message}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-event-seats"
+                        className="block text-xs text-[var(--text-secondary)] mb-1"
+                      >
+                        Edit Seats Available
+                      </label>
+                      <input
+                        id="edit-event-seats"
+                        type="number"
+                        min={0}
+                        required
+                        aria-invalid={seatsErr.ariaInvalid}
+                        aria-describedby={seatsErr.ariaDescribedBy}
+                        value={editForm.seats_available}
+                        onChange={(e) =>
+                          updateEditField("seats_available", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${seatsErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={seatsErr.errorId}
+                        message={seatsErr.message}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-event-duration"
+                        className="block text-xs text-[var(--text-secondary)] mb-1"
+                      >
+                        Edit Duration (minutes)
+                      </label>
+                      <input
+                        id="edit-event-duration"
+                        type="number"
+                        min={1}
+                        aria-invalid={durErr.ariaInvalid}
+                        aria-describedby={durErr.ariaDescribedBy}
+                        value={editForm.duration_minutes}
+                        onChange={(e) =>
+                          updateEditField("duration_minutes", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${durErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={durErr.errorId}
+                        message={durErr.message}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="edit-event-organizer"
+                        className="block text-xs text-[var(--text-secondary)] mb-1"
+                      >
+                        Edit Organizer
+                      </label>
+                      <input
+                        id="edit-event-organizer"
+                        type="text"
+                        aria-invalid={orgErr.ariaInvalid}
+                        aria-describedby={orgErr.ariaDescribedBy}
+                        value={editForm.organizer}
+                        onChange={(e) =>
+                          updateEditField("organizer", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${orgErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={orgErr.errorId}
+                        message={orgErr.message}
+                      />
+                    </div>
+                    <div className="sm:col-span-2 lg:col-span-3">
+                      <label
+                        htmlFor="edit-event-image"
+                        className="block text-xs text-[var(--text-secondary)] mb-1"
+                      >
+                        Edit Banner Image URL
+                      </label>
+                      <input
+                        id="edit-event-image"
+                        type="text"
+                        aria-invalid={imageErr.ariaInvalid}
+                        aria-describedby={imageErr.ariaDescribedBy}
+                        value={editForm.image_url}
+                        onChange={(e) =>
+                          updateEditField("image_url", e.target.value)
+                        }
+                        className={`theme-input w-full rounded-xl px-3 py-2 text-sm ${imageErr.errorClass}`}
+                      />
+                      <FormFieldError
+                        id={imageErr.errorId}
+                        message={imageErr.message}
+                      />
+                    </div>
+                    <div className="sm:col-span-2 lg:col-span-3">
+                      <label
+                        htmlFor="edit-event-description"
+                        className="block text-xs text-[var(--text-secondary)] mb-1"
+                      >
+                        Edit Description
+                      </label>
+                      <textarea
+                        id="edit-event-description"
+                        rows={2}
+                        value={editForm.description}
+                        onChange={(e) =>
+                          updateEditField("description", e.target.value)
+                        }
+                        className="theme-input w-full rounded-xl px-3 py-2 text-sm"
+                      />
+                    </div>
+                  </>
+                );
+              })()}
             </div>
             <div className="flex justify-end">
               <button

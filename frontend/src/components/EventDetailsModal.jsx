@@ -9,6 +9,7 @@ import {
   getCategoryBannerUrl,
   isEventStarted,
 } from "../utils/format.js";
+import { validatePositiveWholeNumber } from "../utils/validation.js";
 
 export default function EventDetailsModal({
   event,
@@ -77,6 +78,16 @@ export default function EventDetailsModal({
   const durationLabel = formatDuration(detail.duration_minutes ?? 120);
 
   const handleBookFromModal = async () => {
+    const countError = validatePositiveWholeNumber(
+      ticketCount,
+      "Tickets",
+      maxSeats
+    );
+    if (countError) {
+      toast.error(countError);
+      return;
+    }
+
     setBooking(true);
     try {
       const res = await apiRequest(`/api/events/${detail.id}/book`, {

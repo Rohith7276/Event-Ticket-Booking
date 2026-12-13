@@ -48,7 +48,7 @@ export function useHeroReveal(scopeRef, enabled, replayKey = "default") {
 
 /**
  * Smoothly reveals fetched cards upward from below into their grid spots,
- * triggering below-fold cards at 3/4 viewport height and gently dimming when scrolled off.
+ * triggering below-fold cards near the lower viewport (90% height) and gently dimming when scrolled off.
  */
 export function useScrollReveal(
   scopeRef,
@@ -93,7 +93,7 @@ export function useScrollReveal(
 
         const trigger = ScrollTrigger.create({
           trigger: slot,
-          start: "top 75%",
+          start: "top 90%",
           end: "bottom 10%",
           invalidateOnRefresh: true,
           onEnter: () => tween.delay(0).play(),
@@ -136,7 +136,7 @@ export function useScrollReveal(
           const inUpperView =
             rect.height === 0
               ? true
-              : rect.top < currentVh * 0.75 && rect.bottom > currentVh * 0.1;
+              : rect.top < currentVh * 0.9 && rect.bottom > currentVh * 0.1;
           const visibleAtBottom =
             atPageBottom && rect.top < currentVh && rect.bottom > 0;
 
@@ -301,7 +301,7 @@ export function useHomeChoreography(
             ease: "power2.out",
             scrollTrigger: {
               trigger: howStrip,
-              start: "top 85%",
+              start: "top 90%",
               toggleActions: "play none none reverse",
             },
           }

@@ -2,21 +2,25 @@ import { useEffect, useRef, useState } from "react";
 import { usePanelEntrance, useScrollReveal } from "../hooks/useGsapAnimations.js";
 import { useTicketBooking } from "../hooks/useTicketBooking.js";
 import { isEventStarted } from "../utils/format.js";
+import { validateFilterForm } from "../utils/validation.js";
 import EventCard from "./EventCard.jsx";
 import EventDetailsModal from "./EventDetailsModal.jsx";
+import FormFieldError from "./FormFieldError.jsx";
 import PaginationControls from "./PaginationControls.jsx";
 
 const QUICK_CATEGORIES = ["All", "Concert", "Conference", "Sports", "Theatre"];
 const SEARCH_DEBOUNCE_MS = 300;
-const EVENTS_PAGE_SIZE = 6;
+export const EVENTS_PAGE_SIZE = 50;
 
 export default function EventsDashboard({
   events,
+  pagination = null,
   loading,
   token,
   theme = "light",
   isAdmin = false,
   onNavigate,
+  onPageChange,
   onSearch,
   onResetSearch,
   onBookingSuccess,
@@ -29,8 +33,9 @@ export default function EventsDashboard({
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+  const [filterErrors, setFilterErrors] = useState({});
   const [selectedEvent, setSelectedEvent] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [localPage, setLocalPage] = useState(1);
 
   const {
     ticketCounts,
@@ -39,17 +44,27 @@ export default function EventsDashboard({
     handleBook,
   } = useTicketBooking(token, onBookingSuccess);
 
-  const totalPages = Math.max(1, Math.ceil(events.length / EVENTS_PAGE_SIZE));
+  const isServerPaginated = Boolean(pagination && onPageChange);
+  const pageSize = isServerPaginated
+    ? pagination.limit || EVENTS_PAGE_SIZE
+    : EVENTS_PAGE_SIZE;
+  const totalItems = isServerPaginated ? pagination.totalItems : events.length;
+  const totalPages = isServerPaginated
+    ? Math.max(1, pagination.totalPages || 1)
+    : Math.max(1, Math.ceil(events.length / EVENTS_PAGE_SIZE));
+  const currentPage = isServerPaginated ? pagination.page || 1 : localPage;
   const safePage = Math.min(currentPage, totalPages);
-  const paginatedEvents = events.slice(
-    (safePage - 1) * EVENTS_PAGE_SIZE,
-    safePage * EVENTS_PAGE_SIZE
-  );
+  const displayedEvents = isServerPaginated
+    ? events
+    : events.slice(
+        (safePage - 1) * EVENTS_PAGE_SIZE,
+        safePage * EVENTS_PAGE_SIZE
+      );
 
   const gridRef = useRef(null);
   const filterModalRef = useRef(null);
   const searchTimerRef = useRef(null);
-  const eventsSignature = paginatedEvents.map((e) => e.id).join(",");
+  const eventsSignature = displayedEvents.map((e) => e.id).join(",");
 
   const clearSearchTimer = () => {
     if (searchTimerRef.current !== null) {
@@ -70,7 +85,7 @@ export default function EventsDashboard({
 
   const runSearch = (overrides = {}) => {
     clearSearchTimer();
-    setCurrentPage(1);
+    setLocalPage(1);
     const nextQuery = overrides.q !== undefined ? overrides.q : query;
     const nextCategory =
       overrides.category !== undefined ? overrides.category : category;
@@ -102,6 +117,17 @@ export default function EventsDashboard({
 
   const handleApplyFilters = (e) => {
     e.preventDefault();
+    const nextErrors = validateFilterForm({
+      fromDate,
+      toDate,
+      minPrice,
+      maxPrice,
+    });
+    if (Object.keys(nextErrors).length > 0) {
+      setFilterErrors(nextErrors);
+      return;
+    }
+    setFilterErrors({});
     runSearch();
     setShowFilters(false);
   };
@@ -114,7 +140,7 @@ export default function EventsDashboard({
 
   const handleClear = () => {
     clearSearchTimer();
-    setCurrentPage(1);
+    setLocalPage(1);
     setQuery("");
     setCategory("");
     setVenue("");
@@ -122,6 +148,7 @@ export default function EventsDashboard({
     setToDate("");
     setMinPrice("");
     setMaxPrice("");
+    setFilterErrors({});
     setShowFilters(false);
     onResetSearch();
   };
@@ -135,7 +162,9 @@ export default function EventsDashboard({
     maxPrice.trim(),
   ].filter(Boolean).length;
 
-  const upcomingCount = events.filter((e) => !isEventStarted(e.date_time)).length;
+  const upcomingCount = isServerPaginated
+    ? totalItems
+    : events.filter((e) => !isEventStarted(e.date_time)).length;
   const totalOpenSeats = events.reduce(
     (sum, e) => sum + Math.max(0, Number(e.seats_available) || 0),
     0
@@ -276,7 +305,7 @@ export default function EventsDashboard({
               </button>
             </div>
 
-            <form onSubmit={handleApplyFilters} className="space-y-4">
+            <form onSubmit={handleApplyFilters} noValidate className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label
@@ -322,7 +351,12 @@ export default function EventsDashboard({
                     type="datetime-local"
                     aria-label="From date"
                     value={fromDate}
-                    onChange={(e) => setFromDate(e.target.value)}
+                    onChange={(e) => {
+                      setFromDate(e.target.value);
+                      setFilterErrors((prev) =>
+                        prev.toDate ? { ...prev, toDate: "" } : prev
+                      );
+                    }}
                     className="theme-input w-full rounded-lg px-3 py-2 text-sm"
                   />
                 </div>
@@ -337,9 +371,26 @@ export default function EventsDashboard({
                     id="filter-to-date"
                     type="datetime-local"
                     aria-label="To date"
+                    aria-invalid={Boolean(filterErrors.toDate)}
+                    aria-describedby={
+                      filterErrors.toDate ? "filter-to-date-error" : undefined
+                    }
                     value={toDate}
-                    onChange={(e) => setToDate(e.target.value)}
-                    className="theme-input w-full rounded-lg px-3 py-2 text-sm"
+                    onChange={(e) => {
+                      setToDate(e.target.value);
+                      setFilterErrors((prev) =>
+                        prev.toDate ? { ...prev, toDate: "" } : prev
+                      );
+                    }}
+                    className={`theme-input w-full rounded-lg px-3 py-2 text-sm ${
+                      filterErrors.toDate
+                        ? "!border-[#C82323] dark:!border-[#E03E3E]"
+                        : ""
+                    }`}
+                  />
+                  <FormFieldError
+                    id="filter-to-date-error"
+                    message={filterErrors.toDate}
                   />
                 </div>
                 <div>
@@ -354,10 +405,29 @@ export default function EventsDashboard({
                     type="number"
                     min={0}
                     step="0.01"
+                    aria-invalid={Boolean(filterErrors.minPrice)}
+                    aria-describedby={
+                      filterErrors.minPrice ? "filter-min-price-error" : undefined
+                    }
                     value={minPrice}
-                    onChange={(e) => setMinPrice(e.target.value)}
+                    onChange={(e) => {
+                      setMinPrice(e.target.value);
+                      setFilterErrors((prev) => ({
+                        ...prev,
+                        minPrice: "",
+                        maxPrice: "",
+                      }));
+                    }}
                     placeholder="Min Price (₹)"
-                    className="theme-input w-full rounded-lg px-3 py-2 text-sm"
+                    className={`theme-input w-full rounded-lg px-3 py-2 text-sm ${
+                      filterErrors.minPrice
+                        ? "!border-[#C82323] dark:!border-[#E03E3E]"
+                        : ""
+                    }`}
+                  />
+                  <FormFieldError
+                    id="filter-min-price-error"
+                    message={filterErrors.minPrice}
                   />
                 </div>
                 <div>
@@ -372,10 +442,27 @@ export default function EventsDashboard({
                     type="number"
                     min={0}
                     step="0.01"
+                    aria-invalid={Boolean(filterErrors.maxPrice)}
+                    aria-describedby={
+                      filterErrors.maxPrice ? "filter-max-price-error" : undefined
+                    }
                     value={maxPrice}
-                    onChange={(e) => setMaxPrice(e.target.value)}
+                    onChange={(e) => {
+                      setMaxPrice(e.target.value);
+                      setFilterErrors((prev) =>
+                        prev.maxPrice ? { ...prev, maxPrice: "" } : prev
+                      );
+                    }}
                     placeholder="Max Price (₹)"
-                    className="theme-input w-full rounded-lg px-3 py-2 text-sm"
+                    className={`theme-input w-full rounded-lg px-3 py-2 text-sm ${
+                      filterErrors.maxPrice
+                        ? "!border-[#C82323] dark:!border-[#E03E3E]"
+                        : ""
+                    }`}
+                  />
+                  <FormFieldError
+                    id="filter-max-price-error"
+                    message={filterErrors.maxPrice}
                   />
                 </div>
               </div>
@@ -427,14 +514,14 @@ export default function EventsDashboard({
             ref={gridRef}
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
           >
-            {paginatedEvents.map((event) => (
+            {displayedEvents.map((event) => (
               <EventCard
                 key={event.id}
                 event={event}
                 ticketCount={ticketCounts[event.id] ?? 1}
                 onCountChange={(nextCount) => setTicketCount(event.id, nextCount)}
                 isBooking={bookingEventId === event.id}
-                onBook={() => handleBook(event.id)}
+                onBook={() => handleBook(event.id, event.seats_available)}
                 onSelect={setSelectedEvent}
                 isAdmin={isAdmin}
                 onManage={() => onNavigate?.("/admin")}
@@ -445,10 +532,14 @@ export default function EventsDashboard({
           <PaginationControls
             currentPage={safePage}
             totalPages={totalPages}
-            totalItems={events.length}
-            pageSize={EVENTS_PAGE_SIZE}
+            totalItems={totalItems}
+            pageSize={pageSize}
             onPageChange={(nextPage) => {
-              setCurrentPage(nextPage);
+              if (isServerPaginated) {
+                onPageChange(nextPage);
+              } else {
+                setLocalPage(nextPage);
+              }
               window.scrollTo?.(0, 0);
             }}
           />
