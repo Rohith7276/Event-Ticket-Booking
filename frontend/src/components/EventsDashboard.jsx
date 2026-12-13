@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePanelEntrance, useScrollReveal } from "../hooks/useGsapAnimations.js";
 import { useTicketBooking } from "../hooks/useTicketBooking.js";
 import { isEventStarted } from "../utils/format.js";
@@ -6,6 +6,7 @@ import EventCard from "./EventCard.jsx";
 import EventDetailsModal from "./EventDetailsModal.jsx";
 
 const QUICK_CATEGORIES = ["All", "Concert", "Conference", "Sports", "Theatre"];
+const SEARCH_DEBOUNCE_MS = 300;
 
 export default function EventsDashboard({
   events,
@@ -36,7 +37,17 @@ export default function EventsDashboard({
 
   const gridRef = useRef(null);
   const filterModalRef = useRef(null);
+  const searchTimerRef = useRef(null);
   const eventsSignature = events.map((e) => e.id).join(",");
+
+  const clearSearchTimer = () => {
+    if (searchTimerRef.current !== null) {
+      clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => clearSearchTimer, []);
 
   useScrollReveal(
     gridRef,
@@ -47,10 +58,12 @@ export default function EventsDashboard({
   usePanelEntrance(filterModalRef, showFilters);
 
   const runSearch = (overrides = {}) => {
+    clearSearchTimer();
+    const nextQuery = overrides.q !== undefined ? overrides.q : query;
     const nextCategory =
       overrides.category !== undefined ? overrides.category : category;
     onSearch({
-      q: query.trim(),
+      q: nextQuery.trim(),
       category: nextCategory.trim(),
       venue: venue.trim(),
       from: fromDate ? new Date(fromDate).toISOString() : "",
@@ -58,6 +71,16 @@ export default function EventsDashboard({
       minPrice: minPrice.trim(),
       maxPrice: maxPrice.trim(),
     });
+  };
+
+  const handleQueryChange = (e) => {
+    const nextQuery = e.target.value;
+    setQuery(nextQuery);
+    clearSearchTimer();
+    searchTimerRef.current = setTimeout(() => {
+      searchTimerRef.current = null;
+      runSearch({ q: nextQuery });
+    }, SEARCH_DEBOUNCE_MS);
   };
 
   const handleSearchSubmit = (e) => {
@@ -78,6 +101,7 @@ export default function EventsDashboard({
   };
 
   const handleClear = () => {
+    clearSearchTimer();
     setQuery("");
     setCategory("");
     setVenue("");
@@ -155,7 +179,7 @@ export default function EventsDashboard({
           <input
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={handleQueryChange}
             placeholder="Search events by name, code, or venue..."
             className="theme-input flex-1 rounded-xl px-3.5 py-2.5 text-sm"
           />
