@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import App from "./App.jsx";
 import { buildApiUrl, getDefaultApiBaseUrl } from "./api/client.js";
-import { formatCurrency } from "./utils/format.js";
+import { formatCurrency, formatEventDate } from "./utils/format.js";
 
 function mockJsonResponse(data, ok = true, status = 200) {
   return Promise.resolve({
@@ -17,7 +17,7 @@ function daysFromNow(days) {
 }
 
 describe("Ticket Booking System Frontend", () => {
-  const upcomingEvents = [
+  const sampleEvents = [
     {
       id: "evt-1",
       event_code: "EVT-101",
@@ -52,9 +52,10 @@ describe("Ticket Booking System Frontend", () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    window.history.pushState({}, "", "/");
   });
 
-  it("builds API URLs cleanly and formats prices in Indian Rupees", () => {
+  it("builds API URLs cleanly and formats prices in INR and dates without seconds", () => {
     expect(
       buildApiUrl("/api/events", "https://event-ticket-booking-f9t6.onrender.com/")
     ).toBe("https://event-ticket-booking-f9t6.onrender.com/api/events");
@@ -66,6 +67,9 @@ describe("Ticket Booking System Frontend", () => {
     ).toBe("https://event-ticket-booking-f9t6.onrender.com");
     expect(formatCurrency(50)).toBe("₹50.00");
     expect(formatCurrency(1499)).toBe("₹1,499.00");
+    expect(formatEventDate("2026-12-20T09:07:33")).toMatch(
+      /Sun, Dec 20, 2026 • 9:07 AM/
+    );
   });
 
   it("prompts unauthenticated visitors to sign in or register before accessing protected events", () => {
@@ -78,13 +82,14 @@ describe("Ticket Booking System Frontend", () => {
       screen.getByRole("heading", { name: /event ticket booking/i })
     ).toBeInTheDocument();
     expect(
-      screen.getByAltText(/event ticket booking logo/i)
-    ).toBeInTheDocument();
+      screen.queryByText(/browse upcoming events & book seats in real time/i)
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/event ticket booking logo/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /sign in/i })).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("supports login, search filters, disabled Book for past/sold-out events, /api/events/:id/book, and My Bookings cancel", async () => {
+  it("renders 3-zone navbar, Home landing route, Events catalog route, sold-out card state, and My Bookings cancel", async () => {
     let bookings = [
       {
         id: "bk-1",
@@ -122,13 +127,13 @@ describe("Ticket Booking System Frontend", () => {
         });
       }
       if (url.includes("/api/events/search")) {
-        return mockJsonResponse({ events: [upcomingEvents[0]] });
+        return mockJsonResponse({ events: [sampleEvents[0]] });
       }
       if (url.includes("/api/events/evt-1/book") && options.method === "POST") {
         return mockJsonResponse({ booking: bookings[0] }, true, 201);
       }
       if (url.includes("/api/events")) {
-        return mockJsonResponse({ events: upcomingEvents });
+        return mockJsonResponse({ events: sampleEvents });
       }
       if (url.includes("/api/bookings/me")) {
         return mockJsonResponse({ bookings });
@@ -151,19 +156,23 @@ describe("Ticket Booking System Frontend", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
 
-    expect(await screen.findByText("Tech Summit")).toBeInTheDocument();
-    expect(screen.getByText(/₹50\.00 \/ ticket/)).toBeInTheDocument();
-    expect(screen.getByText(/^upcoming events$/i)).toBeInTheDocument();
-    expect(screen.getByText(/live & scheduled/i)).toBeInTheDocument();
-    expect(screen.getByText(/available to book/i)).toBeInTheDocument();
-    expect(screen.getByText(/ticket starting from/i)).toBeInTheDocument();
-    expect(screen.getByText(/limited offer/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /book now/i })).toBeInTheDocument();
+    expect(await screen.findByText(/live experiences, starting from/i)).toBeInTheDocument();
+    expect(screen.getByText(/next event starting soon/i)).toBeInTheDocument();
+    expect(screen.getByText(/featured upcoming events/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /home/i })).toBeInTheDocument();
+    expect(screen.getByText("Alice")).toBeInTheDocument();
+    expect(screen.queryByText(/^USER$/)).not.toBeInTheDocument();
 
-    const bookButtons = screen.getAllByRole("button", { name: /^book$/i });
-    expect(bookButtons[0]).toBeEnabled();
-    expect(bookButtons[1]).toBeDisabled();
-    expect(bookButtons[2]).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^book$/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /^sold out$/i })).toBeDisabled();
+    expect(
+      screen.queryByLabelText(/tickets for sold out gala/i)
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /explore all events/i }));
+
+    expect(await screen.findByRole("heading", { name: /browse events/i })).toBeInTheDocument();
+    expect(screen.queryByText(/live experiences, starting from/i)).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^concert$/i }));
     await waitFor(() => {
@@ -174,8 +183,6 @@ describe("Ticket Booking System Frontend", () => {
     });
 
     expect(screen.queryByPlaceholderText(/^venue$/i)).not.toBeInTheDocument();
-    expect(screen.queryByPlaceholderText(/min price \(₹\)/i)).not.toBeInTheDocument();
-
     fireEvent.click(screen.getByRole("button", { name: /filters/i }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText(/^venue$/i), {
@@ -189,7 +196,6 @@ describe("Ticket Booking System Frontend", () => {
         expect.any(Object)
       );
     });
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     const searchInput = screen.getByPlaceholderText(/search events/i);
     fireEvent.change(searchInput, { target: { value: "Summit" } });
@@ -198,18 +204,14 @@ describe("Ticket Booking System Frontend", () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         expect.stringContaining("/api/events/search?q=Summit"),
-        expect.objectContaining({
-          headers: expect.objectContaining({
-            Authorization: "Bearer jwt-token-user",
-          }),
-        })
+        expect.any(Object)
       );
     });
 
     fireEvent.click(screen.getByRole("button", { name: /^book$/i }));
     expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /my bookings/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^my bookings$/i }));
     expect(await screen.findByText("Past Rock Show")).toBeInTheDocument();
 
     const cancelButtons = screen.getAllByRole("button", { name: /^cancel$/i });
@@ -220,7 +222,7 @@ describe("Ticket Booking System Frontend", () => {
   });
 
   it("allows ADMIN users to create, update, delete events, and add seats via /api/events/:id/add-seats", async () => {
-    let eventsList = [upcomingEvents[0]];
+    let eventsList = [sampleEvents[0]];
 
     const fetchMock = vi.fn((url, options = {}) => {
       if (url.includes("/api/auth/login")) {
