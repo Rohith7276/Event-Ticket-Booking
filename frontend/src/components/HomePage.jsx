@@ -74,7 +74,7 @@ export default function HomePage({
             </div>
           </div>
 
-          <div className="w-full sm:w-64 shrink-0 rounded-2xl border border-[#C82323]/15 bg-white/80 p-4 space-y-2.5 z-10 self-center">
+          <div className="w-full sm:w-64 shrink-0 rounded-2xl border border-[#C82323]/15 bg-[#F8F7F2] p-4 space-y-2.5 z-10 self-center">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#C82323]">
                 Next Event Starting Soon

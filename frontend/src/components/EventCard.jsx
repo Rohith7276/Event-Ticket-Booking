@@ -81,7 +81,7 @@ export default function EventCard({
                 onCountChange(Math.max(1, Number(e.target.value) || 1))
               }
               aria-label={`Tickets for ${event.name}`}
-              className="w-20 rounded-lg border border-[#1E1E1E]/15 bg-white px-2.5 py-2 text-sm text-[#1E1E1E] focus:border-[#C82323] focus:outline-none"
+              className="w-20 rounded-lg border border-[#1E1E1E]/15 bg-[#F8F7F2] px-2.5 py-2 text-sm text-[#1E1E1E] focus:border-[#C82323] focus:bg-white focus:outline-none"
             />
             <button
               type="button"

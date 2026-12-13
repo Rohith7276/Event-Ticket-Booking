@@ -9,10 +9,10 @@
 }
 
 .surface-card {
-  background-color: #F8F7F2;
+  background-color: #FFFFFF;
   border-radius: 20px;
   border: 1px solid rgba(30, 30, 30, 0.06);
-  box-shadow: 0 6px 20px rgba(30, 30, 30, 0.06);
+  box-shadow: 0 6px 20px rgba(30, 30, 30, 0.05);
 }
 
 .booking-hero-grid {
@@ -27,12 +27,12 @@
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  background-color: #F8F7F2;
+  background-color: #FFFFFF;
   border: 1px solid rgba(30, 30, 30, 0.06);
   border-left: 12px solid #C82323;
   border-radius: 22px;
   padding: 32px 36px;
-  box-shadow: 0 6px 20px rgba(30, 30, 30, 0.06);
+  box-shadow: 0 6px 20px rgba(30, 30, 30, 0.05);
   position: relative;
   overflow: hidden;
   gap: 28px;
@@ -121,10 +121,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #F8F7F2;
+  background-color: #FFFFFF;
   border-radius: 20px;
   padding: 20px 26px;
-  box-shadow: 0 6px 20px rgba(30, 30, 30, 0.06);
+  box-shadow: 0 6px 20px rgba(30, 30, 30, 0.05);
   border: 1px solid rgba(30, 30, 30, 0.06);
   position: relative;
   overflow: hidden;

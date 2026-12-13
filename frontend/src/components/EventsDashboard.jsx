@@ -105,7 +105,7 @@ export default function EventsDashboard({
         </h2>
 
         <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1E1E1E]/10 bg-[#F8F7F2] px-3 py-1.5 text-[#1E1E1E]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1E1E1E]/10 bg-white px-3 py-1.5 text-[#1E1E1E]">
             <span className="h-2 w-2 rounded-full bg-[#C82323]" />
             {upcomingCount} Upcoming Events
           </span>
@@ -150,7 +150,7 @@ export default function EventsDashboard({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search events by name, code, or venue..."
-            className="flex-1 rounded-xl border border-[#1E1E1E]/15 bg-white px-3.5 py-2.5 text-sm text-[#1E1E1E] placeholder:text-[#787670] focus:border-[#C82323] focus:outline-none"
+            className="flex-1 rounded-xl border border-[#1E1E1E]/15 bg-[#F8F7F2] px-3.5 py-2.5 text-sm text-[#1E1E1E] placeholder:text-[#787670] focus:border-[#C82323] focus:bg-white focus:outline-none"
           />
           <div className="flex flex-wrap gap-2">
             <button
@@ -209,7 +209,7 @@ export default function EventsDashboard({
         >
           <div
             ref={filterModalRef}
-            className="w-full max-w-lg rounded-[22px] border border-[#1E1E1E]/10 bg-[#F8F7F2] p-6 shadow-2xl space-y-5"
+            className="w-full max-w-lg rounded-[22px] border border-[#1E1E1E]/10 bg-white p-6 shadow-2xl space-y-5"
           >
             <div className="flex items-center justify-between border-b border-[#1E1E1E]/10 pb-3">
               <div>

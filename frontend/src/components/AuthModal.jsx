@@ -55,7 +55,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 rounded-xl bg-white p-1 border border-[#1E1E1E]/10">
+      <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F8F7F2] p-1 border border-[#1E1E1E]/10">
         <button
           type="button"
           onClick={() => {
