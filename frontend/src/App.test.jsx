@@ -113,7 +113,9 @@ describe("Ticket Booking System Frontend", () => {
       screen.queryByText(/browse upcoming events & book seats in real time/i)
     ).not.toBeInTheDocument();
     expect(screen.getByLabelText(/event ticket booking logo/i)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /sign in/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /welcome back/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^sign in$/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^create account$/i })).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -226,10 +228,10 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.change(screen.getByLabelText(/email/i), {
       target: { value: "alice@example.com" },
     });
-    fireEvent.change(screen.getByLabelText(/password/i), {
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
       target: { value: "Password123!" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
 
     expect(await screen.findByText(/live experiences, booked in seconds\./i)).toBeInTheDocument();
     expect(screen.getByText(/real-time seat locking active/i)).toBeInTheDocument();
@@ -338,7 +340,7 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.click(screen.getByRole("button", { name: /^my bookings$/i }));
     expect(await screen.findByText("Past Rock Show")).toBeInTheDocument();
 
-    const cancelButtons = screen.getAllByRole("button", { name: /^cancel$/i });
+    const cancelButtons = screen.getAllByRole("button", { name: /^cancel booking$/i });
     expect(cancelButtons).toHaveLength(1);
     fireEvent.click(cancelButtons[0]);
 
@@ -375,16 +377,15 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.change(screen.getByLabelText(/email/i), {
       target: { value: "admin@example.com" },
     });
-    fireEvent.change(screen.getByLabelText(/password/i), {
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
       target: { value: "Password123!" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
 
-    const adminTab = await screen.findByRole("button", { name: /admin panel/i });
-    fireEvent.click(adminTab);
-
-    expect(screen.getByRole("heading", { name: /create new event/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /add seats to event/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /create new event/i })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: /add seats to event/i })
+    ).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText(/event description/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/banner image url/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/organizer/i)).toBeInTheDocument();
@@ -402,7 +403,7 @@ describe("Ticket Booking System Frontend", () => {
       );
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /^add seats$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /\+ add seats/i }));
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         expect.stringContaining("/api/events/evt-1/add-seats"),
@@ -698,6 +699,7 @@ describe("Ticket Booking System Frontend", () => {
         vi.fn(() => pendingEvents)
       );
 
+      const fromToSpy = vi.spyOn(gsap, "fromTo");
       render(<App />);
 
       expect(screen.getByText(/loading upcoming events/i)).toBeInTheDocument();
@@ -717,8 +719,11 @@ describe("Ticket Booking System Frontend", () => {
 
       const cards = [...document.querySelectorAll(".event-card")];
       expect(cards.length).toBe(sampleEvents.length);
-      expect(gsap.getTweensOf(cards[0]).length).toBeGreaterThan(0);
-      expect(ScrollTrigger.getAll().length).toBeGreaterThan(0);
+      await waitFor(() => {
+        const animatedCard = fromToSpy.mock.calls.some(([el]) => el === cards[0]);
+        expect(animatedCard || gsap.getTweensOf(cards[0]).length > 0).toBe(true);
+        expect(ScrollTrigger.getAll().length).toBeGreaterThan(0);
+      });
     } finally {
       window.matchMedia = originalMatchMedia;
     }
@@ -801,7 +806,7 @@ describe("Ticket Booking System Frontend", () => {
     });
     const heroSubtitle = screen.getByText(/sign in or create an account to browse live upcoming events/i);
     expect(heroHeadline).toHaveClass("font-anton");
-    expect(heroSubtitle).toHaveClass("font-instrument-serif");
+    expect(heroSubtitle).not.toHaveClass("font-instrument-serif");
   });
 
   it("preserves active category and search filters in Events tab after booking a ticket", async () => {
@@ -1102,20 +1107,20 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.change(screen.getByLabelText(/email/i), {
       target: { value: "rohith@example.com" },
     });
-    fireEvent.change(screen.getByLabelText(/password/i), {
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
       target: { value: "wrong" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
 
     await waitFor(() => {
       expect(errorSpy).toHaveBeenCalledWith("Invalid credentials");
     });
     expect(await screen.findByText("Invalid credentials")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/password/i), {
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
       target: { value: "Password123!" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
 
     await waitFor(() => {
       expect(successSpy).toHaveBeenCalled();
@@ -1132,12 +1137,543 @@ describe("Ticket Booking System Frontend", () => {
     expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^my bookings$/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /^cancel$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^cancel booking$/i }));
 
     await waitFor(() => {
       expect(successSpy).toHaveBeenCalledWith(
         expect.stringMatching(/booking cancelled/i)
       );
     });
+  });
+
+  it("renders editorial AuthPage redesign, password toggle, demo fill, and GSAP tab-switch transitions", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => mockJsonResponse({ events: [] })));
+    const fromToSpy = vi.spyOn(gsap, "fromTo");
+
+    render(<App />);
+
+    expect(screen.getByText(/instant digital pass/i)).toBeInTheDocument();
+    expect(screen.getByText(/PASS-2026-VIP/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/front-row access, zero double-booking/i)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/atomic lock/i)).toBeInTheDocument();
+    expect(screen.getByText(/₹399\+/)).toBeInTheDocument();
+
+    expect(screen.queryByText(/login tab/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/register tab/i)).not.toBeInTheDocument();
+
+    expect(
+      screen.getByRole("heading", { name: /welcome back/i })
+    ).toBeInTheDocument();
+
+    const passwordInput = screen.getByLabelText(/^password$/i);
+    expect(passwordInput).toHaveAttribute("type", "password");
+    fireEvent.click(screen.getByRole("button", { name: /show password/i }));
+    expect(passwordInput).toHaveAttribute("type", "text");
+    fireEvent.click(screen.getByRole("button", { name: /hide password/i }));
+    expect(passwordInput).toHaveAttribute("type", "password");
+
+    expect(
+      screen.queryByRole("button", { name: /fill demo user/i })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/testing right away/i)).not.toBeInTheDocument();
+
+    fromToSpy.mockClear();
+    fireEvent.click(screen.getByRole("tab", { name: /^create account$/i }));
+
+    expect(
+      await screen.findByRole("heading", { name: /create account/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /fill demo user/i })
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^create account/i })
+    ).toBeInTheDocument();
+
+    await waitFor(() => {
+      const animatedTabFields = fromToSpy.mock.calls.some(
+        ([target, fromVars, toVars]) =>
+          target?.classList?.contains("auth-form-fields") &&
+          fromVars?.opacity === 0 &&
+          toVars?.opacity === 1
+      );
+      expect(animatedTabFields).toBe(true);
+    });
+  });
+
+  it("enforces react-router-dom /auth SPA routing, Tailwind @custom-variant dark, Event Started state, Cancel Booking, and Admin modal/inline controls", async () => {
+    const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+    expect(css).toContain("@custom-variant dark");
+
+    const startedEvent = {
+      ...sampleEvents[0],
+      id: "evt-past-1",
+      event_code: "EVT-PAST-1",
+      name: "Past Gala Concert",
+      date_time: daysFromNow(-2),
+      seats_available: 15,
+    };
+
+    const fetchMock = vi.fn((url, options = {}) => {
+      if (url.includes("/api/auth/login")) {
+        const body = JSON.parse(options.body || "{}");
+        if (body.email === "user@example.com") {
+          return mockJsonResponse({
+            token: "jwt-token-user",
+            user: { id: "u-1", name: "User", email: "user@example.com", role: "USER" },
+          });
+        }
+        return mockJsonResponse({
+          token: "jwt-token-admin",
+          user: { id: "a-1", name: "Admin", email: "admin@example.com", role: "ADMIN" },
+        });
+      }
+      if (url.includes("/api/events/evt-1/add-seats") && options.method === "POST") {
+        return mockJsonResponse({ event: { ...sampleEvents[0], seats_available: 17 } });
+      }
+      if (url.includes("/api/events/evt-1") && options.method === "DELETE") {
+        return mockJsonResponse({ message: "Deleted" });
+      }
+      if (url.includes("/api/events")) {
+        return mockJsonResponse({ events: [sampleEvents[0], startedEvent] });
+      }
+      if (url.includes("/api/bookings/me")) {
+        return mockJsonResponse({
+          bookings: [
+            {
+              id: "bk-77",
+              event_id: "evt-1",
+              event_name: "Tech Summit",
+              event_code: "EVT-101",
+              venue: "Grand Hall",
+              date_time: daysFromNow(7),
+              tickets: 2,
+              total_price: "100.00",
+              status: "CONFIRMED",
+            },
+          ],
+        });
+      }
+      return mockJsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/auth");
+    });
+
+    // 1. Standard USER sees Events + Event Started + My Bookings (Cancel Booking), no Admin Panel
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: "user@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: "Password123!" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/");
+    });
+    expect(
+      screen.queryByRole("button", { name: /^admin panel$/i })
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^events$/i }));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/events");
+    });
+
+    const eventStartedBtn = await screen.findByRole("button", {
+      name: /^event started$/i,
+    });
+    expect(eventStartedBtn).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: /^my bookings$/i }));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/bookings");
+    });
+    expect(await screen.findByText(/#bk-77/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^cancel booking$/i })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /logout/i }));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/auth");
+    });
+
+    // 2. ADMIN logs in: My Bookings & booking buttons are hidden; Admin Panel CRUD works
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: "admin@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: "Password123!" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/admin");
+    });
+
+    // Inline row + Add Seats control on Manage Events
+    const inlineSeatInput = await screen.findByLabelText(
+      /add seats for tech summit/i
+    );
+    fireEvent.change(inlineSeatInput, { target: { value: "5" } });
+    const inlineAddBtns = screen.getAllByRole("button", { name: /\+ add seats/i });
+    fireEvent.click(inlineAddBtns[0]);
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/events/evt-1/add-seats"),
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ seats: 5 }),
+        })
+      );
+    });
+
+    // Edit opens accessible modal/drawer dialog
+    const editButtons = screen.getAllByRole("button", { name: /^edit$/i });
+    fireEvent.click(editButtons[0]);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /cancel edit/i }));
+
+    // Delete prompts for confirmation before calling DELETE
+    const deleteButtons = screen.getAllByRole("button", { name: /^delete$/i });
+    fireEvent.click(deleteButtons[0]);
+    expect(
+      fetchMock.mock.calls.some(([, opts]) => opts?.method === "DELETE")
+    ).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /confirm delete/i }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/events/evt-1"),
+        expect.objectContaining({ method: "DELETE" })
+      );
+    });
+  });
+
+  it("enforces strict role separation hiding booking controls and My Bookings from ADMIN users", async () => {
+    localStorage.setItem("tb_token", "jwt-token-admin");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "a-1",
+        name: "Admin",
+        email: "admin@example.com",
+        role: "ADMIN",
+      })
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => mockJsonResponse({ events: [sampleEvents[0], sampleEvents[2]] }))
+    );
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/admin");
+    });
+
+    expect(await screen.findByText("Tech Summit")).toBeInTheDocument();
+
+    // Navbar hides single-tab "Admin Panel" as well as Home, Events, and My Bookings for Admin
+    expect(
+      screen.queryByRole("navigation", { name: /primary/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^admin panel$/i })
+    ).not.toBeInTheDocument();
+
+    // No customer Book / Quick Book Pass controls or quantity inputs rendered for Admin
+    expect(
+      screen.queryByRole("button", { name: /quick book pass/i })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^book$/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/tickets for tech summit/i)
+    ).not.toBeInTheDocument();
+
+    expect(
+      screen.getByRole("button", { name: /\+ create event/i })
+    ).toBeInTheDocument();
+  });
+
+  it("streamlines AdminPanel without GSAP fades or duplicate Add Seats card, hides How It Works for Admin, and filters inventory live", async () => {
+    localStorage.setItem("tb_token", "jwt-token-admin");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "a-1",
+        name: "Admin",
+        email: "admin@example.com",
+        role: "ADMIN",
+      })
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => mockJsonResponse({ events: [sampleEvents[0], sampleEvents[2]] }))
+    );
+
+    const fromToSpy = vi.spyOn(gsap, "fromTo");
+
+    render(<App />);
+
+    expect(
+      await screen.findByText(/create events, update details, and manage seat inventory/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/02\s*\/\s*how it works/i)).not.toBeInTheDocument();
+
+    // Summary pills visible
+    expect(screen.getByText(/2 total events/i)).toBeInTheDocument();
+    expect(screen.getByText(/12 open seats/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 sold out/i)).toBeInTheDocument();
+
+    // No standalone Add Seats to Event card, no GSAP entrance/scroll animations in /admin
+    expect(
+      screen.queryByRole("heading", { name: /add seats to event/i })
+    ).not.toBeInTheDocument();
+    const animatedAdminTargets = fromToSpy.mock.calls.filter(([el]) =>
+      el?.classList?.contains("admin-scroll-card")
+    );
+    expect(animatedAdminTargets).toHaveLength(0);
+
+    // Collapsible Create New Event card
+    const toggleCreateBtn = screen.getByRole("button", { name: /hide form/i });
+    fireEvent.click(toggleCreateBtn);
+    expect(
+      screen.queryByPlaceholderText(/event description/i)
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /show create form/i }));
+    expect(
+      screen.getByPlaceholderText(/event description/i)
+    ).toBeInTheDocument();
+
+    // Live inventory search filter
+    const filterInput = screen.getByPlaceholderText(
+      /filter events by title, code, or venue/i
+    );
+    fireEvent.change(filterInput, { target: { value: "Sold Out" } });
+    expect(screen.queryByText(/tech summit/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/sold out gala/i)).toBeInTheDocument();
+  });
+
+  it("opens read-only EventDetailsModal from View button in Admin Manage Events with Close Preview and Edit Event actions", async () => {
+    localStorage.setItem("tb_token", "jwt-token-admin");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "a-1",
+        name: "Admin",
+        email: "admin@example.com",
+        role: "ADMIN",
+      })
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url) => {
+        if (url.includes("/api/events/evt-1")) {
+          return mockJsonResponse({ event: sampleEvents[0] });
+        }
+        return mockJsonResponse({ events: [sampleEvents[0]] });
+      })
+    );
+
+    render(<App />);
+
+    const viewBtn = await screen.findByRole("button", { name: /^view$/i });
+    fireEvent.click(viewBtn);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Tech Summit")).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/full-day summit with architecture tracks/i)
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).queryByLabelText(/modal tickets/i)
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).queryByRole("button", { name: /book \d+ ticket/i })
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: /close preview/i })
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: /edit event/i })
+    ).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: /edit event/i }));
+    const editDialog = await screen.findByRole("dialog");
+    expect(within(editDialog).getByLabelText(/edit event name/i)).toHaveValue(
+      "Tech Summit"
+    );
+  });
+
+  it("paginates EventsDashboard and AdminPanel Manage Events, applies GSAP scroll animation on Manage Events rows, and removes Admin Panel navbar tab", async () => {
+    const manyEvents = Array.from({ length: 8 }, (_, idx) => ({
+      ...sampleEvents[0],
+      id: `evt-page-${idx + 1}`,
+      event_code: `EVT-P-${idx + 1}`,
+      name: `Paged Event ${idx + 1}`,
+      date_time: daysFromNow(idx + 2),
+      seats_available: 10 + idx,
+    }));
+
+    // 1. User pagination in EventsDashboard
+    localStorage.setItem("tb_token", "jwt-token-user");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "u-1",
+        name: "Rohith",
+        email: "rohith@example.com",
+        role: "USER",
+      })
+    );
+    window.history.pushState({}, "", "/events");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => mockJsonResponse({ events: manyEvents }))
+    );
+
+    const { unmount } = render(<App />);
+
+    expect(await screen.findByText("Paged Event 1")).toBeInTheDocument();
+    expect(screen.getByText("Paged Event 6")).toBeInTheDocument();
+    expect(screen.queryByText("Paged Event 7")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^next$/i }));
+    expect(await screen.findByText("Paged Event 7")).toBeInTheDocument();
+    expect(screen.getByText("Paged Event 8")).toBeInTheDocument();
+    expect(screen.queryByText("Paged Event 1")).not.toBeInTheDocument();
+
+    unmount();
+    localStorage.clear();
+    window.history.replaceState({}, "", "/");
+
+    // 2. Admin pagination + one-time GSAP animation in Manage Events + no Admin Panel tab in navbar
+    localStorage.setItem("tb_token", "jwt-token-admin");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "a-1",
+        name: "Admin",
+        email: "admin@example.com",
+        role: "ADMIN",
+      })
+    );
+    const fromToSpy = vi.spyOn(gsap, "fromTo");
+    const scrollTriggerSpy = vi.spyOn(ScrollTrigger, "create");
+    render(<App />);
+
+    expect(await screen.findByText("Paged Event 1")).toBeInTheDocument();
+    expect(screen.queryByText("Paged Event 7")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /^admin panel$/i })
+    ).not.toBeInTheDocument();
+
+    // Verify one-time GSAP arrival animation ran on Manage Events rows WITHOUT ScrollTrigger
+    await waitFor(() => {
+      const animatedManageRows = fromToSpy.mock.calls.some(([target, , toVars]) => {
+        const list =
+          target && typeof target.length === "number" ? [...target] : [target];
+        return (
+          list.some((el) => el?.classList?.contains("admin-manage-row")) &&
+          Boolean(toVars?.stagger) &&
+          !toVars?.paused
+        );
+      });
+      const hasManageScrollTrigger = scrollTriggerSpy.mock.calls.some(([cfg]) =>
+        cfg?.trigger?.classList?.contains("admin-manage-slot")
+      );
+      expect(animatedManageRows).toBe(true);
+      expect(hasManageScrollTrigger).toBe(false);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /^next$/i }));
+    expect(await screen.findByText("Paged Event 7")).toBeInTheDocument();
+    expect(screen.queryByText("Paged Event 1")).not.toBeInTheDocument();
+  });
+
+  it("keeps paginated container height stable on sparse final pages and reveals bottom-of-page items below 75vh", async () => {
+    const manyEvents = Array.from({ length: 8 }, (_, idx) => ({
+      ...sampleEvents[0],
+      id: `evt-b-${idx + 1}`,
+      event_code: `EVT-B-${idx + 1}`,
+      name: `Bottom Event ${idx + 1}`,
+      date_time: daysFromNow(idx + 2),
+      seats_available: 12,
+    }));
+
+    localStorage.setItem("tb_token", "jwt-token-admin");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "a-1",
+        name: "Admin",
+        email: "admin@example.com",
+        role: "ADMIN",
+      })
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => mockJsonResponse({ events: manyEvents }))
+    );
+
+    const originalGetRect = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () {
+      if (this.classList?.contains("admin-manage-slot")) {
+        const idx = Number(
+          this.textContent?.match(/Bottom Event (\d+)/)?.[1] || 1
+        );
+        // Bottom row on page 1 sits between 75vh (576px) and 100vh (768px) at page bottom
+        if (idx === 6) {
+          return {
+            top: 660,
+            bottom: 730,
+            left: 0,
+            right: 800,
+            width: 800,
+            height: 70,
+          };
+        }
+        return {
+          top: 200,
+          bottom: 270,
+          left: 0,
+          right: 800,
+          width: 800,
+          height: 70,
+        };
+      }
+      return originalGetRect.call(this);
+    };
+
+    try {
+      render(<App />);
+
+      expect(await screen.findByText("Bottom Event 6")).toBeInTheDocument();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      // Wait for bottom row GSAP reveal at bottom of page (must not stay stuck at opacity 0)
+      const rows = [...document.querySelectorAll(".admin-manage-row")];
+      expect(rows).toHaveLength(6);
+      await waitFor(() => {
+        expect(Number(rows[5].style.opacity)).toBeGreaterThan(0);
+      });
+
+      // Switch to sparse page 2 (only 2 items): container preserves min-h-[430px]
+      fireEvent.click(screen.getByRole("button", { name: /^next$/i }));
+      expect(await screen.findByText("Bottom Event 7")).toBeInTheDocument();
+      const manageListWrapper = document.querySelector(".admin-manage-list-wrap");
+      expect(manageListWrapper?.className).toContain("min-h-[430px]");
+    } finally {
+      Element.prototype.getBoundingClientRect = originalGetRect;
+    }
   });
 });

@@ -74,6 +74,9 @@ export default function MyBookings({
 
                 <div className="space-y-1 pl-2">
                   <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-semibold text-[var(--text-muted)]">
+                      #{booking.id}
+                    </span>
                     <span className="font-bold text-[var(--text-primary)]">
                       {booking.event_name}
                     </span>
@@ -118,7 +121,7 @@ export default function MyBookings({
                       onClick={() => handleCancel(booking.id)}
                       className="rounded-xl border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-4 py-2 text-sm font-semibold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-text)] disabled:opacity-50 transition cursor-pointer"
                     >
-                      {cancellingId === booking.id ? "Cancelling..." : "Cancel"}
+                      {cancellingId === booking.id ? "Cancelling..." : "Cancel Booking"}
                     </button>
                   </div>
                 )}

@@ -14,15 +14,12 @@ export default function Navbar({
   const iconRef = useRef(null);
   const hasToggledRef = useRef(false);
 
+  const isAdmin = user?.role === "ADMIN";
   const navItems = [
     { path: "/", label: "Home" },
     { path: "/events", label: "Events" },
     { path: "/bookings", label: "My Bookings" },
   ];
-
-  if (user?.role === "ADMIN") {
-    navItems.push({ path: "/admin", label: "Admin Panel" });
-  }
 
   useEffect(() => {
     if (!hasToggledRef.current) return;
@@ -64,7 +61,7 @@ export default function Navbar({
       <div className="mx-auto max-w-6xl px-4 h-16 flex items-center justify-between gap-3 sm:gap-4">
         <button
           type="button"
-          onClick={() => onNavigate("/")}
+          onClick={() => onNavigate(isAdmin ? "/admin" : "/")}
           className="flex items-center gap-2.5 cursor-pointer shrink-0"
         >
           <svg
@@ -115,7 +112,7 @@ export default function Navbar({
           </h1>
         </button>
 
-        {user && (
+        {user && !isAdmin && (
           <nav
             aria-label="Primary"
             className="flex items-center gap-5 sm:gap-7 h-full overflow-x-auto"
@@ -129,7 +126,7 @@ export default function Navbar({
                   onClick={() => onNavigate(item.path)}
                   className={`relative h-full inline-flex items-center text-sm font-semibold whitespace-nowrap transition cursor-pointer border-b-2 ${
                     isActive
-                      ? "border-[var(--accent)] text-[var(--accent)]"
+                      ? "border-[#C82323] dark:border-[#E03E3E] text-[#C82323] dark:text-[#E03E3E]"
                       : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >

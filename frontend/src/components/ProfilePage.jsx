@@ -123,36 +123,39 @@ export default function ProfilePage({
             </div>
           </div>
 
-          <div className="lg:col-span-5 grid grid-cols-3 border border-[var(--border-editorial)] bg-[var(--bg-elevated)] rounded-2xl divide-x divide-[var(--border-editorial)]">
-            <div className="p-4">
-              <span className="block font-anton text-2xl text-[var(--text-primary)]">
-                {confirmedBookings.length}
-              </span>
-              <span className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                Confirmed
-              </span>
+          {!isAdmin && (
+            <div className="lg:col-span-5 grid grid-cols-3 border border-[var(--border-editorial)] bg-[var(--bg-elevated)] rounded-2xl divide-x divide-[var(--border-editorial)]">
+              <div className="p-4">
+                <span className="block font-anton text-2xl text-[var(--text-primary)]">
+                  {confirmedBookings.length}
+                </span>
+                <span className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                  Confirmed
+                </span>
+              </div>
+              <div className="p-4">
+                <span className="block font-anton text-2xl text-[var(--status-green)]">
+                  {totalTickets}
+                </span>
+                <span className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                  Tickets
+                </span>
+              </div>
+              <div className="p-4">
+                <span className="block font-instrument-serif italic text-2xl text-[var(--brand-primary)]">
+                  {formatCurrency(totalSpend)}
+                </span>
+                <span className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+                  Total Spend
+                </span>
+              </div>
             </div>
-            <div className="p-4">
-              <span className="block font-anton text-2xl text-[var(--status-green)]">
-                {totalTickets}
-              </span>
-              <span className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                Tickets
-              </span>
-            </div>
-            <div className="p-4">
-              <span className="block font-instrument-serif italic text-2xl text-[var(--brand-primary)]">
-                {formatCurrency(totalSpend)}
-              </span>
-              <span className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
-                Total Spend
-              </span>
-            </div>
-          </div>
+          )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {!isAdmin && (
         <div className="profile-reveal lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-mono text-xs sm:text-sm font-bold uppercase tracking-widest text-[var(--text-primary)]">
@@ -223,14 +226,19 @@ export default function ProfilePage({
             )}
           </div>
         </div>
+        )}
 
-        <div className="profile-reveal lg:col-span-5 space-y-4">
+        <div
+          className={`profile-reveal space-y-4 ${
+            isAdmin ? "lg:col-span-12" : "lg:col-span-5"
+          }`}
+        >
           <h2 className="font-mono text-xs sm:text-sm font-bold uppercase tracking-widest text-[var(--text-primary)]">
             03 / ACCOUNT &amp; PREFERENCES
           </h2>
 
           <div className="surface-card border border-[var(--border-editorial)] p-5 space-y-5">
-            {nextPass && (
+            {!isAdmin && nextPass && (
               <div className="rounded-xl border border-[var(--border-accent-soft)] bg-[var(--bg-elevated)] p-4 space-y-1.5">
                 <span className="block font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--brand-tint-text)]">
                   Next Upcoming Pass
@@ -265,25 +273,29 @@ export default function ProfilePage({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => onNavigate("/events")}
-                className="rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-bold text-[var(--accent-text)] hover:bg-[var(--brand-hover)] transition cursor-pointer"
-              >
-                Browse Events &rarr;
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate("/bookings")}
-                className="rounded-xl border border-[var(--border-editorial)] bg-[var(--bg-elevated)] px-4 py-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition cursor-pointer"
-              >
-                My Bookings
-              </button>
+              {!isAdmin && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("/events")}
+                    className="rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-bold text-[var(--accent-text)] hover:bg-[var(--brand-hover)] transition cursor-pointer"
+                  >
+                    Browse Events &rarr;
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("/bookings")}
+                    className="rounded-xl border border-[var(--border-editorial)] bg-[var(--bg-elevated)] px-4 py-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition cursor-pointer"
+                  >
+                    My Bookings
+                  </button>
+                </>
+              )}
               {isAdmin && (
                 <button
                   type="button"
                   onClick={() => onNavigate("/admin")}
-                  className="sm:col-span-2 rounded-xl border border-[var(--border-editorial)] bg-[var(--bg-elevated)] px-4 py-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition cursor-pointer"
+                  className="sm:col-span-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-bold text-[var(--accent-text)] hover:bg-[var(--brand-hover)] transition cursor-pointer"
                 >
                   Open Admin Panel
                 </button>

@@ -4,15 +4,19 @@ import { useTicketBooking } from "../hooks/useTicketBooking.js";
 import { isEventStarted } from "../utils/format.js";
 import EventCard from "./EventCard.jsx";
 import EventDetailsModal from "./EventDetailsModal.jsx";
+import PaginationControls from "./PaginationControls.jsx";
 
 const QUICK_CATEGORIES = ["All", "Concert", "Conference", "Sports", "Theatre"];
 const SEARCH_DEBOUNCE_MS = 300;
+const EVENTS_PAGE_SIZE = 6;
 
 export default function EventsDashboard({
   events,
   loading,
   token,
   theme = "light",
+  isAdmin = false,
+  onNavigate,
   onSearch,
   onResetSearch,
   onBookingSuccess,
@@ -26,6 +30,7 @@ export default function EventsDashboard({
   const [maxPrice, setMaxPrice] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const {
     ticketCounts,
@@ -34,10 +39,17 @@ export default function EventsDashboard({
     handleBook,
   } = useTicketBooking(token, onBookingSuccess);
 
+  const totalPages = Math.max(1, Math.ceil(events.length / EVENTS_PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedEvents = events.slice(
+    (safePage - 1) * EVENTS_PAGE_SIZE,
+    safePage * EVENTS_PAGE_SIZE
+  );
+
   const gridRef = useRef(null);
   const filterModalRef = useRef(null);
   const searchTimerRef = useRef(null);
-  const eventsSignature = events.map((e) => e.id).join(",");
+  const eventsSignature = paginatedEvents.map((e) => e.id).join(",");
 
   const clearSearchTimer = () => {
     if (searchTimerRef.current !== null) {
@@ -52,12 +64,13 @@ export default function EventsDashboard({
     gridRef,
     ".ticket-slot",
     ".event-card",
-    loading ? "" : `${eventsSignature}|${theme}`
+    loading ? "" : `${eventsSignature}|page:${safePage}|${theme}`
   );
   usePanelEntrance(filterModalRef, showFilters);
 
   const runSearch = (overrides = {}) => {
     clearSearchTimer();
+    setCurrentPage(1);
     const nextQuery = overrides.q !== undefined ? overrides.q : query;
     const nextCategory =
       overrides.category !== undefined ? overrides.category : category;
@@ -101,6 +114,7 @@ export default function EventsDashboard({
 
   const handleClear = () => {
     clearSearchTimer();
+    setCurrentPage(1);
     setQuery("");
     setCategory("");
     setVenue("");
@@ -403,20 +417,41 @@ export default function EventsDashboard({
         </div>
       ) : (
         <div
-          ref={gridRef}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+          className={
+            totalPages > 1
+              ? "events-page-wrap min-h-[540px] flex flex-col justify-between gap-6"
+              : "events-page-wrap space-y-6"
+          }
         >
-          {events.map((event) => (
-            <EventCard
-              key={event.id}
-              event={event}
-              ticketCount={ticketCounts[event.id] ?? 1}
-              onCountChange={(nextCount) => setTicketCount(event.id, nextCount)}
-              isBooking={bookingEventId === event.id}
-              onBook={() => handleBook(event.id)}
-              onSelect={setSelectedEvent}
-            />
-          ))}
+          <div
+            ref={gridRef}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+          >
+            {paginatedEvents.map((event) => (
+              <EventCard
+                key={event.id}
+                event={event}
+                ticketCount={ticketCounts[event.id] ?? 1}
+                onCountChange={(nextCount) => setTicketCount(event.id, nextCount)}
+                isBooking={bookingEventId === event.id}
+                onBook={() => handleBook(event.id)}
+                onSelect={setSelectedEvent}
+                isAdmin={isAdmin}
+                onManage={() => onNavigate?.("/admin")}
+              />
+            ))}
+          </div>
+
+          <PaginationControls
+            currentPage={safePage}
+            totalPages={totalPages}
+            totalItems={events.length}
+            pageSize={EVENTS_PAGE_SIZE}
+            onPageChange={(nextPage) => {
+              setCurrentPage(nextPage);
+              window.scrollTo?.(0, 0);
+            }}
+          />
         </div>
       )}
 
@@ -426,6 +461,8 @@ export default function EventsDashboard({
           event={selectedEvent}
           token={token}
           initialTicketCount={ticketCounts[selectedEvent.id] ?? 1}
+          isAdmin={isAdmin}
+          onManage={() => onNavigate?.("/admin")}
           onClose={() => setSelectedEvent(null)}
           onBookingSuccess={onBookingSuccess}
         />

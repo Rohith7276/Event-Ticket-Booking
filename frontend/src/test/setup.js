@@ -23,6 +23,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   cleanup();
   localStorage.clear();
+  window.history.replaceState({}, "", "/");
   delete document.documentElement.dataset.theme;
   document.documentElement.classList.remove("dark");
   document.documentElement.style.colorScheme = "";

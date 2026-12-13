@@ -14,6 +14,9 @@ export default function EventDetailsModal({
   event,
   token,
   initialTicketCount = 1,
+  isAdmin = false,
+  onManage,
+  onEdit,
   onClose,
   onBookingSuccess,
 }) {
@@ -218,20 +221,46 @@ export default function EventDetailsModal({
           <div className="pt-4 border-t border-dashed border-[var(--border-dashed)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <span className="block text-xs text-[var(--text-muted)]">
-                Total ({safeCount} {safeCount === 1 ? "ticket" : "tickets"})
+                {isAdmin
+                  ? "Ticket Price"
+                  : `Total (${safeCount} ${safeCount === 1 ? "ticket" : "tickets"})`}
               </span>
               <span className="text-xl font-extrabold text-[var(--text-primary)]">
-                {formatCurrency(Number(detail.ticket_price) * safeCount)}
+                {formatCurrency(
+                  isAdmin
+                    ? Number(detail.ticket_price)
+                    : Number(detail.ticket_price) * safeCount
+                )}
               </span>
             </div>
 
-            {bookingDisabled ? (
+            {isAdmin ? (
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-xl border border-[var(--border-input)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent)] transition cursor-pointer"
+                >
+                  Close Preview
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose?.();
+                    (onEdit || onManage)?.(detail);
+                  }}
+                  className="rounded-xl bg-[#C82323] dark:bg-[#E03E3E] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-95 transition cursor-pointer"
+                >
+                  Edit Event &rarr;
+                </button>
+              </div>
+            ) : bookingDisabled ? (
               <button
                 type="button"
                 disabled
                 className="rounded-xl bg-[var(--bg-disabled)] px-6 py-2.5 text-sm font-semibold text-[var(--text-muted)] cursor-not-allowed"
               >
-                {hasStarted ? "Started" : "Sold Out"}
+                {hasStarted ? "Event Started" : "Sold Out"}
               </button>
             ) : (
               <div className="flex items-center gap-2.5">
