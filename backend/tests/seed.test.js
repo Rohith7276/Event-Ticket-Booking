@@ -56,6 +56,19 @@ describe("Database Seed Script (seedDatabase)", () => {
     expect(categories).toEqual(
       new Set(["Concert", "Conference", "Sports", "Theatre"])
     );
+
+    expect(
+      eventsRes.rows.every(
+        (e) =>
+          typeof e.description === "string" &&
+          e.description.trim().length > 0 &&
+          typeof e.image_url === "string" &&
+          e.image_url.startsWith("/banners/") &&
+          typeof e.organizer === "string" &&
+          e.organizer.length > 0 &&
+          Number(e.duration_minutes) > 0
+      )
+    ).toBe(true);
   });
 
   it("is idempotent when executed multiple times", async () => {

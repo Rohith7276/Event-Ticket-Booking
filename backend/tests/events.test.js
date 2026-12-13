@@ -87,7 +87,41 @@ describe("Events API (/api/events)", () => {
         seats_available: 100,
       });
       expect(Number(res.body.event.ticket_price)).toBe(49.99);
+      expect(res.body.event.description).toBe("");
+      expect(res.body.event.image_url).toBeNull();
+      expect(res.body.event.organizer).toBe("Event Ticket Booking Official");
+      expect(res.body.event.duration_minutes).toBe(120);
       expect(res.body.event.id).toBeTruthy();
+    });
+
+    it("persists optional description, image_url, organizer, and duration_minutes on create", async () => {
+      const res = await request(app)
+        .post("/api/events")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          ...upcomingEvent(),
+          event_code: "EVT-MEDIA-01",
+          description: "Keynote sessions, live workshops, and networking lounge.",
+          image_url: "/banners/conference.svg",
+          organizer: "TechGuild India",
+          duration_minutes: 180,
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.event).toMatchObject({
+        event_code: "EVT-MEDIA-01",
+        description: "Keynote sessions, live workshops, and networking lounge.",
+        image_url: "/banners/conference.svg",
+        organizer: "TechGuild India",
+        duration_minutes: 180,
+      });
+
+      const getRes = await request(app)
+        .get(`/api/events/${res.body.event.id}`)
+        .set("Authorization", `Bearer ${userToken}`);
+      expect(getRes.status).toBe(200);
+      expect(getRes.body.event.organizer).toBe("TechGuild India");
+      expect(getRes.body.event.duration_minutes).toBe(180);
     });
 
     it("returns 409 when event_code already exists", async () => {
@@ -236,11 +270,22 @@ describe("Events API (/api/events)", () => {
       const res = await request(app)
         .put(`/api/events/${createdEventId}`)
         .set("Authorization", `Bearer ${adminToken}`)
-        .send({ name: "Tech Summit (Updated)", ticket_price: 59.5 });
+        .send({
+          name: "Tech Summit (Updated)",
+          ticket_price: 59.5,
+          description: "Updated full-day conference schedule.",
+          image_url: "https://example.com/banner.jpg",
+          organizer: "Global Events Co",
+          duration_minutes: 240,
+        });
 
       expect(res.status).toBe(200);
       expect(res.body.event.name).toBe("Tech Summit (Updated)");
       expect(Number(res.body.event.ticket_price)).toBe(59.5);
+      expect(res.body.event.description).toBe("Updated full-day conference schedule.");
+      expect(res.body.event.image_url).toBe("https://example.com/banner.jpg");
+      expect(res.body.event.organizer).toBe("Global Events Co");
+      expect(res.body.event.duration_minutes).toBe(240);
     });
 
     it("returns 409 when updating event_code to an existing code", async () => {
