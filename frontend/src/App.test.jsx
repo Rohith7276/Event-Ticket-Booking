@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import App from "./App.jsx";
 import { buildApiUrl, getDefaultApiBaseUrl } from "./api/client.js";
 import { formatCurrency, formatEventDate } from "./utils/format.js";
@@ -166,6 +167,11 @@ describe("Ticket Booking System Frontend", () => {
     expect(
       await screen.findByRole("heading", { name: "Tech Summit" })
     ).toBeInTheDocument();
+    expect(
+      ScrollTrigger.getAll().some(
+        (st) => st.vars?.toggleActions === "play reverse play reverse"
+      )
+    ).toBe(true);
     expect(screen.getByRole("button", { name: /^book$/i })).toBeEnabled();
     expect(screen.getByRole("button", { name: /^sold out$/i })).toBeDisabled();
     expect(
