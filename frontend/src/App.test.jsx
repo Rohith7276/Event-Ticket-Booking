@@ -113,7 +113,9 @@ describe("Ticket Booking System Frontend", () => {
       screen.queryByText(/browse upcoming events & book seats in real time/i)
     ).not.toBeInTheDocument();
     expect(screen.getByLabelText(/event ticket booking logo/i)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /sign in/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /welcome back/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^sign in$/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^create account$/i })).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -229,7 +231,7 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.change(screen.getByLabelText(/password/i), {
       target: { value: "Password123!" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
 
     expect(await screen.findByText(/live experiences, booked in seconds\./i)).toBeInTheDocument();
     expect(screen.getByText(/real-time seat locking active/i)).toBeInTheDocument();
@@ -378,7 +380,7 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.change(screen.getByLabelText(/password/i), {
       target: { value: "Password123!" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
 
     const adminTab = await screen.findByRole("button", { name: /admin panel/i });
     fireEvent.click(adminTab);
@@ -801,7 +803,7 @@ describe("Ticket Booking System Frontend", () => {
     });
     const heroSubtitle = screen.getByText(/sign in or create an account to browse live upcoming events/i);
     expect(heroHeadline).toHaveClass("font-anton");
-    expect(heroSubtitle).toHaveClass("font-instrument-serif");
+    expect(heroSubtitle).not.toHaveClass("font-instrument-serif");
   });
 
   it("preserves active category and search filters in Events tab after booking a ticket", async () => {
@@ -1105,7 +1107,7 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.change(screen.getByLabelText(/password/i), {
       target: { value: "wrong" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
 
     await waitFor(() => {
       expect(errorSpy).toHaveBeenCalledWith("Invalid credentials");
@@ -1115,7 +1117,7 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.change(screen.getByLabelText(/password/i), {
       target: { value: "Password123!" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
 
     await waitFor(() => {
       expect(successSpy).toHaveBeenCalled();
@@ -1138,6 +1140,62 @@ describe("Ticket Booking System Frontend", () => {
       expect(successSpy).toHaveBeenCalledWith(
         expect.stringMatching(/booking cancelled/i)
       );
+    });
+  });
+
+  it("renders editorial AuthPage redesign, password toggle, demo fill, and GSAP tab-switch transitions", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => mockJsonResponse({ events: [] })));
+    const fromToSpy = vi.spyOn(gsap, "fromTo");
+
+    render(<App />);
+
+    expect(screen.getByText(/instant digital pass/i)).toBeInTheDocument();
+    expect(screen.getByText(/PASS-2026-VIP/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/front-row access, zero double-booking/i)
+    ).toBeInTheDocument();
+    expect(screen.getByText(/atomic lock/i)).toBeInTheDocument();
+    expect(screen.getByText(/₹399\+/)).toBeInTheDocument();
+
+    expect(screen.queryByText(/login tab/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/register tab/i)).not.toBeInTheDocument();
+
+    expect(
+      screen.getByRole("heading", { name: /welcome back/i })
+    ).toBeInTheDocument();
+
+    const passwordInput = screen.getByLabelText(/^password$/i);
+    expect(passwordInput).toHaveAttribute("type", "password");
+    fireEvent.click(screen.getByRole("button", { name: /show password/i }));
+    expect(passwordInput).toHaveAttribute("type", "text");
+    fireEvent.click(screen.getByRole("button", { name: /hide password/i }));
+    expect(passwordInput).toHaveAttribute("type", "password");
+
+    fireEvent.click(screen.getByRole("button", { name: /fill demo user/i }));
+    expect(screen.getByLabelText(/^email$/i)).toHaveValue(
+      "user@ticketbooking.demo"
+    );
+    expect(passwordInput).toHaveValue("UserPass123!");
+
+    fromToSpy.mockClear();
+    fireEvent.click(screen.getByRole("tab", { name: /^create account$/i }));
+
+    expect(
+      await screen.findByRole("heading", { name: /create account/i })
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^create account/i })
+    ).toBeInTheDocument();
+
+    await waitFor(() => {
+      const animatedTabFields = fromToSpy.mock.calls.some(
+        ([target, fromVars, toVars]) =>
+          target?.classList?.contains("auth-form-fields") &&
+          fromVars?.opacity === 0 &&
+          toVars?.opacity === 1
+      );
+      expect(animatedTabFields).toBe(true);
     });
   });
 });
