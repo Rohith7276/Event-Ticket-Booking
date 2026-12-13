@@ -6,6 +6,7 @@ import {
   formatEventDate,
   isEventStarted,
 } from "../utils/format.js";
+import TicketStartingBanner from "./TicketStartingBanner.jsx";
 
 const QUICK_CATEGORIES = ["All", "Concert", "Conference", "Sports", "Theatre"];
 
@@ -120,37 +121,47 @@ export default function EventsDashboard({
     (sum, e) => sum + Math.max(0, Number(e.seats_available) || 0),
     0
   );
+  const bookableEvents = events.filter(
+    (e) => !isEventStarted(e.date_time) && e.seats_available > 0
+  );
+  const priceSource = bookableEvents.length > 0 ? bookableEvents : events;
   const lowestPrice =
-    events.length > 0
-      ? Math.min(...events.map((e) => Number(e.ticket_price) || 0))
+    priceSource.length > 0
+      ? Math.min(...priceSource.map((e) => Number(e.ticket_price) || 0))
       : null;
+
+  const handleBannerBookNow = () => {
+    gridRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <section className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-2xl border border-[#E6E1D6] bg-white px-5 py-4 shadow-xs">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#6E655E]">
-            Upcoming Events
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#1F1A17]">
-            {upcomingCount}
-          </p>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div className="lg:col-span-8 flex">
+          <TicketStartingBanner
+            priceText={lowestPrice !== null ? formatCurrency(lowestPrice) : "—"}
+            disabled={events.length === 0}
+            onBookNow={handleBannerBookNow}
+          />
         </div>
-        <div className="rounded-2xl border border-[#E6E1D6] bg-white px-5 py-4 shadow-xs">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#6E655E]">
-            Open Seats
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#1F7A4C]">
-            {totalOpenSeats.toLocaleString("en-IN")}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-[#E6E1D6] bg-white px-5 py-4 shadow-xs">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#6E655E]">
-            Tickets Starting From
-          </p>
-          <p className="mt-1 text-2xl font-extrabold text-[#BB3333]">
-            {lowestPrice !== null ? formatCurrency(lowestPrice) : "—"}
-          </p>
+
+        <div className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-4">
+          <div className="rounded-2xl border border-[#E6E1D6] bg-white px-5 py-4 shadow-xs flex flex-col justify-center">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#6E655E]">
+              Upcoming Events
+            </p>
+            <p className="mt-1 text-2xl font-extrabold text-[#1F1A17]">
+              {upcomingCount}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-[#E6E1D6] bg-white px-5 py-4 shadow-xs flex flex-col justify-center">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#6E655E]">
+              Open Seats
+            </p>
+            <p className="mt-1 text-2xl font-extrabold text-[#1F7A4C]">
+              {totalOpenSeats.toLocaleString("en-IN")}
+            </p>
+          </div>
         </div>
       </div>
 
