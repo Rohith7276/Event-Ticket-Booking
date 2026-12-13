@@ -16,8 +16,18 @@ CREATE TABLE IF NOT EXISTS events (
   date_time TIMESTAMPTZ NOT NULL,
   ticket_price NUMERIC(10, 2) NOT NULL CHECK (ticket_price >= 0),
   seats_available INTEGER NOT NULL CHECK (seats_available >= 0),
+  description TEXT NOT NULL DEFAULT '',
+  image_url TEXT,
+  organizer VARCHAR(120) DEFAULT 'Event Ticket Booking Official',
+  duration_minutes INTEGER DEFAULT 120,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE events
+  ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS image_url TEXT,
+  ADD COLUMN IF NOT EXISTS organizer VARCHAR(120) DEFAULT 'Event Ticket Booking Official',
+  ADD COLUMN IF NOT EXISTS duration_minutes INTEGER DEFAULT 120;
 
 CREATE TABLE IF NOT EXISTS bookings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

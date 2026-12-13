@@ -17,8 +17,11 @@ export async function createEvent(data) {
   await ensureUniqueEventCode(data.event_code);
 
   const result = await pool.query(
-    `INSERT INTO events (event_code, name, venue, category, date_time, ticket_price, seats_available)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO events (
+       event_code, name, venue, category, date_time, ticket_price, seats_available,
+       description, image_url, organizer, duration_minutes
+     )
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
      RETURNING *`,
     [
       data.event_code,
@@ -28,6 +31,10 @@ export async function createEvent(data) {
       data.date_time,
       data.ticket_price,
       data.seats_available,
+      data.description ?? "",
+      data.image_url ?? null,
+      data.organizer ?? "Event Ticket Booking Official",
+      data.duration_minutes ?? 120,
     ]
   );
 
@@ -58,7 +65,7 @@ function buildSearchWhereClause(filters) {
   if (filters.q) {
     const p = addParam(`%${filters.q}%`);
     conditions.push(
-      `(name ILIKE ${p} OR venue ILIKE ${p} OR category ILIKE ${p} OR event_code ILIKE ${p})`
+      `(name ILIKE ${p} OR venue ILIKE ${p} OR category ILIKE ${p} OR event_code ILIKE ${p} OR organizer ILIKE ${p} OR description ILIKE ${p})`
     );
   }
 
@@ -122,6 +129,10 @@ export async function updateEvent(id, updates) {
     "date_time",
     "ticket_price",
     "seats_available",
+    "description",
+    "image_url",
+    "organizer",
+    "duration_minutes",
   ];
   const setClauses = [];
   const params = [];
