@@ -36,7 +36,7 @@
   --border-accent-soft: rgba(200, 35, 35, 0.2);
   --shadow-card: 0 6px 20px rgba(30, 30, 30, 0.05);
   --shadow-card-hover: 0 10px 24px rgba(30, 30, 30, 0.09);
-  --shadow-ticket-zoom: 0 32px 68px -12px rgba(200, 35, 35, 0.24), 0 22px 44px -10px rgba(30, 30, 30, 0.24);
+  --shadow-ticket-zoom: 0 28px 68px 6px rgba(200, 35, 35, 0.22), 0 38px 88px 10px rgba(30, 30, 30, 0.24);
   --backdrop: rgba(30, 30, 30, 0.4);
 }
 
@@ -75,7 +75,7 @@
   --border-accent-soft: rgba(220, 56, 56, 0.3);
   --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.38);
   --shadow-card-hover: 0 12px 28px rgba(0, 0, 0, 0.55);
-  --shadow-ticket-zoom: 0 36px 76px -12px rgba(220, 56, 56, 0.32), 0 26px 52px -10px rgba(0, 0, 0, 0.72);
+  --shadow-ticket-zoom: 0 32px 72px 8px rgba(220, 56, 56, 0.30), 0 42px 94px 12px rgba(0, 0, 0, 0.78);
   --backdrop: rgba(0, 0, 0, 0.7);
 }
 
@@ -135,6 +135,7 @@
   box-shadow: var(--shadow-card);
 }
 
+.surface-card.ticket-zoomed-shadow,
 .ticket-zoomed-shadow {
   box-shadow: var(--shadow-ticket-zoom);
 }

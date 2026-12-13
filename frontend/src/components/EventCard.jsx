@@ -181,7 +181,7 @@ export default function EventCard({
         <article
           ref={tiltRef}
           style={{ transformStyle: "preserve-3d" }}
-          className={`ticket-tilt-layer surface-card relative flex h-full flex-col justify-between p-5 hover:border-[var(--accent)] transition-[box-shadow,border-color] duration-200 space-y-4 overflow-hidden ${
+          className={`ticket-tilt-layer surface-card relative flex h-full flex-col justify-between p-5 hover:border-[var(--accent)] transition-[box-shadow,border-color] duration-300 ease-out space-y-4 overflow-hidden ${
             isZoomed ? "ticket-zoomed-shadow" : ""
           }`}
         >
