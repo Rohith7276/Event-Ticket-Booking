@@ -59,7 +59,10 @@ function AppRoutes() {
   const routePanelRef = useRef(null);
   const activeSearchFiltersRef = useRef(null);
 
-  usePanelEntrance(routePanelRef, user && token ? `${currentPath}:${theme}` : null);
+  usePanelEntrance(
+    routePanelRef,
+    user && token && currentPath !== "/admin" ? `${currentPath}:${theme}` : null
+  );
 
   useEffect(() => {
     applyTheme(theme);

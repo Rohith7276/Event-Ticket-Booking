@@ -397,30 +397,32 @@ export default function HomePage({
         )}
       </div>
 
-      <div className="space-y-5 pt-2 border-t border-[var(--border-editorial)]">
-        <h2 className="font-mono text-xs sm:text-sm font-bold uppercase tracking-widest text-[var(--text-primary)]">
-          02 / HOW IT WORKS
-        </h2>
+      {!isAdmin && (
+        <div className="space-y-5 pt-2 border-t border-[var(--border-editorial)]">
+          <h2 className="font-mono text-xs sm:text-sm font-bold uppercase tracking-widest text-[var(--text-primary)]">
+            02 / HOW IT WORKS
+          </h2>
 
-        <div className="how-it-works-strip grid grid-cols-1 md:grid-cols-3 rounded-2xl border border-[var(--border-editorial)] bg-[var(--bg-surface)] divide-y md:divide-y-0 md:divide-x divide-[var(--border-editorial)] overflow-hidden">
-          {HOW_IT_WORKS_STEPS.map((step) => (
-            <div
-              key={step.index}
-              className="how-it-works-item p-6 space-y-2.5"
-            >
-              <span className="inline-block font-mono text-xs font-bold text-[var(--accent)]">
-                {step.index}
-              </span>
-              <h3 className="text-base font-extrabold tracking-tight text-[var(--text-primary)]">
-                {step.title}
-              </h3>
-              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                {step.body}
-              </p>
-            </div>
-          ))}
+          <div className="how-it-works-strip grid grid-cols-1 md:grid-cols-3 rounded-2xl border border-[var(--border-editorial)] bg-[var(--bg-surface)] divide-y md:divide-y-0 md:divide-x divide-[var(--border-editorial)] overflow-hidden">
+            {HOW_IT_WORKS_STEPS.map((step) => (
+              <div
+                key={step.index}
+                className="how-it-works-item p-6 space-y-2.5"
+              >
+                <span className="inline-block font-mono text-xs font-bold text-[var(--accent)]">
+                  {step.index}
+                </span>
+                <h3 className="text-base font-extrabold tracking-tight text-[var(--text-primary)]">
+                  {step.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                  {step.body}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {selectedEvent && (
         <EventDetailsModal
