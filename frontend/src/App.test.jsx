@@ -918,4 +918,92 @@ describe("Ticket Booking System Frontend", () => {
     const subHeadline = screen.getByText(/instant seat locking, zero double-bookings/i);
     expect(subHeadline).not.toHaveClass("font-instrument-serif");
   });
+
+  it("opens ProfilePage when clicking the user button in Navbar and displays account and booking summary", async () => {
+    const bookings = [
+      {
+        id: "bk-prof-1",
+        event_id: "evt-1",
+        event_code: "EVT-101",
+        event_name: "Tech Summit",
+        venue: "Grand Hall",
+        category: "Conference",
+        date_time: daysFromNow(7),
+        tickets: 2,
+        total_price: "100.00",
+        status: "CONFIRMED",
+        booked_at: daysFromNow(-1),
+      },
+      {
+        id: "bk-prof-2",
+        event_id: "evt-3",
+        event_code: "EVT-103",
+        event_name: "Cancelled Expo",
+        venue: "Side Hall",
+        category: "Conference",
+        date_time: daysFromNow(12),
+        tickets: 1,
+        total_price: "50.00",
+        status: "CANCELLED",
+        booked_at: daysFromNow(-2),
+      },
+    ];
+
+    const fetchMock = vi.fn((url) => {
+      if (url.includes("/api/auth/me")) {
+        return mockJsonResponse({
+          user: {
+            id: "u-prof-1",
+            name: "Rohith",
+            email: "rohith@example.com",
+            role: "USER",
+            created_at: "2026-01-15T10:00:00.000Z",
+          },
+        });
+      }
+      if (url.includes("/api/bookings/me")) {
+        return mockJsonResponse({ bookings });
+      }
+      if (url.includes("/api/events")) {
+        return mockJsonResponse({ events: sampleEvents });
+      }
+      return mockJsonResponse({});
+    });
+
+    localStorage.setItem("tb_token", "jwt-token-user");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "u-prof-1",
+        name: "Rohith",
+        email: "rohith@example.com",
+        role: "USER",
+      })
+    );
+    window.history.pushState({}, "", "/");
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    const profileBtn = screen.getByRole("button", { name: /profile.*rohith/i });
+    fireEvent.click(profileBtn);
+
+    expect(window.location.pathname).toBe("/profile");
+    expect(
+      await screen.findByText(/01\s*\/\s*profile overview/i)
+    ).toBeInTheDocument();
+    expect(screen.getByText("rohith@example.com")).toBeInTheDocument();
+    expect(await screen.findByText("₹100.00")).toBeInTheDocument();
+    expect(screen.getByText(/02\s*\/\s*recent passes/i)).toBeInTheDocument();
+    expect(screen.getByText(/03\s*\/\s*account & preferences/i)).toBeInTheDocument();
+    expect(screen.getByText(/cancelled expo/i)).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/auth/me"),
+      expect.any(Object)
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/bookings/me"),
+      expect.any(Object)
+    );
+  });
 });
