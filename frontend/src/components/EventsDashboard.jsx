@@ -79,7 +79,7 @@ export default function EventsDashboard({
     <section className="space-y-6">
       <form
         onSubmit={handleFilterSubmit}
-        className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
+        className="space-y-3 rounded-2xl border border-[#E6E1D6] bg-white p-4 shadow-sm"
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <input
@@ -87,21 +87,21 @@ export default function EventsDashboard({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search events by name, code, or venue..."
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+            className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] placeholder:text-[#8E847B] focus:border-[#BB3333] focus:bg-white focus:outline-none"
           />
           <input
             type="text"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            placeholder="Category (e.g. Music, Conference)"
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+            placeholder="Category (e.g. Concert, Conference)"
+            className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] placeholder:text-[#8E847B] focus:border-[#BB3333] focus:bg-white focus:outline-none"
           />
           <input
             type="text"
             value={venue}
             onChange={(e) => setVenue(e.target.value)}
             placeholder="Venue"
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+            className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] placeholder:text-[#8E847B] focus:border-[#BB3333] focus:bg-white focus:outline-none"
           />
         </div>
 
@@ -111,14 +111,14 @@ export default function EventsDashboard({
             aria-label="From date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+            className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] focus:border-[#BB3333] focus:bg-white focus:outline-none"
           />
           <input
             type="datetime-local"
             aria-label="To date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+            className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] focus:border-[#BB3333] focus:bg-white focus:outline-none"
           />
           <input
             type="number"
@@ -127,7 +127,7 @@ export default function EventsDashboard({
             value={minPrice}
             onChange={(e) => setMinPrice(e.target.value)}
             placeholder="Min Price (₹)"
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+            className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] placeholder:text-[#8E847B] focus:border-[#BB3333] focus:bg-white focus:outline-none"
           />
           <input
             type="number"
@@ -136,19 +136,19 @@ export default function EventsDashboard({
             value={maxPrice}
             onChange={(e) => setMaxPrice(e.target.value)}
             placeholder="Max Price (₹)"
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+            className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] placeholder:text-[#8E847B] focus:border-[#BB3333] focus:bg-white focus:outline-none"
           />
           <div className="flex gap-2">
             <button
               type="submit"
-              className="flex-1 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 transition cursor-pointer"
+              className="flex-1 rounded-lg bg-[#BB3333] px-4 py-2 text-sm font-semibold text-white hover:bg-[#9E2828] transition cursor-pointer"
             >
               Search
             </button>
             <button
               type="button"
               onClick={handleClear}
-              className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800 transition cursor-pointer"
+              className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#524A44] hover:bg-[#EFECE3] transition cursor-pointer"
             >
               Reset
             </button>
@@ -157,21 +157,21 @@ export default function EventsDashboard({
       </form>
 
       {statusMessage && (
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+        <div className="rounded-xl border border-[#1F7A4C]/30 bg-[#1F7A4C]/10 px-4 py-3 text-sm font-medium text-[#1F7A4C]">
           {statusMessage}
         </div>
       )}
 
       {errorMessage && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+        <div className="rounded-xl border border-[#BB3333]/30 bg-[#BB3333]/10 px-4 py-3 text-sm font-medium text-[#9E2828]">
           {errorMessage}
         </div>
       )}
 
       {loading ? (
-        <p className="text-sm text-slate-400">Loading upcoming events...</p>
+        <p className="text-sm text-[#6E655E]">Loading upcoming events...</p>
       ) : events.length === 0 ? (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-8 text-center text-sm text-slate-400">
+        <div className="rounded-2xl border border-[#E6E1D6] bg-white p-8 text-center text-sm text-[#6E655E]">
           No matching upcoming events found.
         </div>
       ) : (
@@ -185,32 +185,34 @@ export default function EventsDashboard({
             return (
               <article
                 key={event.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/70 p-5 shadow-lg space-y-4"
+                className="flex flex-col justify-between rounded-2xl border border-[#E6E1D6] bg-white p-5 shadow-sm hover:shadow-md hover:border-[#BB3333]/40 transition space-y-4"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-indigo-500/15 px-2.5 py-0.5 text-xs font-medium text-indigo-300 border border-indigo-500/30">
+                    <span className="rounded-full bg-[#BB3333]/10 px-2.5 py-0.5 text-xs font-semibold text-[#BB3333] border border-[#BB3333]/25">
                       {event.category}
                     </span>
-                    <span className="text-xs font-mono text-slate-400">
+                    <span className="text-xs font-mono text-[#6E655E]">
                       {event.event_code}
                     </span>
                   </div>
-                  <h3 className="text-lg font-bold text-white">{event.name}</h3>
-                  <p className="text-sm text-slate-400">{event.venue}</p>
-                  <p className="text-xs text-slate-400">
+                  <h3 className="text-lg font-bold text-[#1F1A17]">
+                    {event.name}
+                  </h3>
+                  <p className="text-sm text-[#524A44]">{event.venue}</p>
+                  <p className="text-xs text-[#6E655E]">
                     {formatEventDate(event.date_time)}
                   </p>
                 </div>
 
-                <div className="space-y-3 pt-3 border-t border-slate-800">
+                <div className="space-y-3 pt-3 border-t border-[#EFECE3]">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="font-semibold text-white">
+                    <span className="font-bold text-[#1F1A17]">
                       {formatCurrency(event.ticket_price)} / ticket
                     </span>
                     <span
-                      className={`text-xs font-medium ${
-                        bookingDisabled ? "text-rose-400" : "text-emerald-400"
+                      className={`text-xs font-semibold ${
+                        bookingDisabled ? "text-[#BB3333]" : "text-[#1F7A4C]"
                       }`}
                     >
                       {hasStarted
@@ -235,13 +237,13 @@ export default function EventsDashboard({
                         }))
                       }
                       aria-label={`Tickets for ${event.name}`}
-                      className="w-20 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-white disabled:opacity-50"
+                      className="w-20 rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-2.5 py-2 text-sm text-[#1F1A17] disabled:opacity-50"
                     />
                     <button
                       type="button"
                       disabled={bookingDisabled || bookingEventId === event.id}
                       onClick={() => handleBook(event.id)}
-                      className="flex-1 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer"
+                      className="flex-1 rounded-lg bg-[#BB3333] px-3 py-2 text-sm font-semibold text-white hover:bg-[#9E2828] disabled:bg-[#D8D0C2] disabled:text-[#6E655E] disabled:cursor-not-allowed transition cursor-pointer"
                     >
                       {bookingEventId === event.id ? "Booking..." : "Book"}
                     </button>

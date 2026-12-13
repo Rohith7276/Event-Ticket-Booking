@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "./api/client.js";
+import ticketLogo from "./assets/ticket-logo.png";
 import AuthModal from "./components/AuthModal.jsx";
 import EventsDashboard from "./components/EventsDashboard.jsx";
 import MyBookings from "./components/MyBookings.jsx";
@@ -175,19 +176,21 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur">
-        <div className="mx-auto max-w-6xl px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+    <div className="min-h-screen bg-[#F8F7F2] text-[#1F1A17]">
+      <header className="border-b border-[#E6E1D6] bg-white/90 backdrop-blur sticky top-0 z-30">
+        <div className="mx-auto max-w-6xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-sm font-bold text-white">
-              TB
-            </span>
+            <img
+              src={ticketLogo}
+              alt="Event Ticket Booking logo"
+              className="h-9 w-auto object-contain"
+            />
             <div>
-              <h1 className="text-lg font-bold text-white">
+              <h1 className="text-lg font-bold tracking-tight text-[#1F1A17]">
                 Event Ticket Booking
               </h1>
-              <p className="text-xs text-slate-400">
-                Browse upcoming events & book seats in real time
+              <p className="text-xs text-[#6E655E]">
+                Browse upcoming events &amp; book seats in real time
               </p>
             </div>
           </div>
@@ -202,8 +205,8 @@ function App() {
                 }}
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
                   activeTab === "events"
-                    ? "bg-indigo-600 text-white"
-                    : "text-slate-300 hover:bg-slate-800"
+                    ? "bg-[#BB3333] text-white shadow-sm"
+                    : "text-[#524A44] hover:bg-[#EFECE3] hover:text-[#1F1A17]"
                 }`}
               >
                 Events
@@ -217,8 +220,8 @@ function App() {
                 }}
                 className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
                   activeTab === "bookings"
-                    ? "bg-indigo-600 text-white"
-                    : "text-slate-300 hover:bg-slate-800"
+                    ? "bg-[#BB3333] text-white shadow-sm"
+                    : "text-[#524A44] hover:bg-[#EFECE3] hover:text-[#1F1A17]"
                 }`}
               >
                 My Bookings
@@ -233,25 +236,25 @@ function App() {
                   }}
                   className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
                     activeTab === "admin"
-                      ? "bg-indigo-600 text-white"
-                      : "text-slate-300 hover:bg-slate-800"
+                      ? "bg-[#BB3333] text-white shadow-sm"
+                      : "text-[#524A44] hover:bg-[#EFECE3] hover:text-[#1F1A17]"
                   }`}
                 >
                   Admin Panel
                 </button>
               )}
 
-              <div className="flex items-center gap-2 pl-2 border-l border-slate-800">
-                <span className="text-xs text-slate-300">
+              <div className="flex items-center gap-2 pl-3 border-l border-[#E6E1D6]">
+                <span className="text-xs font-medium text-[#524A44]">
                   {user.name}{" "}
-                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase text-indigo-300">
+                  <span className="rounded bg-[#BB3333]/10 border border-[#BB3333]/25 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#BB3333]">
                     {user.role}
                   </span>
                 </span>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 cursor-pointer"
+                  className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-1.5 text-xs font-medium text-[#524A44] hover:border-[#BB3333] hover:text-[#BB3333] transition cursor-pointer"
                 >
                   Logout
                 </button>
@@ -263,7 +266,7 @@ function App() {
 
       <main className="mx-auto max-w-6xl px-4 py-8 space-y-6">
         {apiError && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+          <div className="rounded-xl border border-[#BB3333]/30 bg-[#BB3333]/10 px-4 py-3 text-sm text-[#9E2828]">
             {apiError}
           </div>
         )}
@@ -271,23 +274,20 @@ function App() {
         {!user || !token ? (
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center py-6">
             <div className="space-y-4">
-              <span className="inline-block rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-300">
+              <span className="inline-block rounded-full border border-[#BB3333]/30 bg-[#BB3333]/10 px-3 py-1 text-xs font-semibold text-[#BB3333]">
                 Real-Time Seat Reservations
               </span>
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#1F1A17]">
                 Discover upcoming concerts, conferences, sports, and theatre.
               </h2>
-              <p className="text-sm text-slate-400 leading-relaxed">
+              <p className="text-sm text-[#524A44] leading-relaxed">
                 Sign in or create an account to browse live upcoming events,
                 filter by category, venue, date, or price, and book seats with
                 instant confirmation.
               </p>
             </div>
             <div className="flex justify-center lg:justify-end">
-              <AuthModal
-                inline
-                onAuthenticated={handleAuthenticated}
-              />
+              <AuthModal inline onAuthenticated={handleAuthenticated} />
             </div>
           </section>
         ) : (

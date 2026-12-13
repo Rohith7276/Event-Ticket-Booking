@@ -74,6 +74,12 @@ describe("Ticket Booking System Frontend", () => {
 
     render(<App />);
 
+    expect(
+      screen.getByRole("heading", { name: /event ticket booking/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByAltText(/event ticket booking logo/i)
+    ).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /sign in/i })).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });

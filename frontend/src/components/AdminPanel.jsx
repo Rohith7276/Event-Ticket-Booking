@@ -133,12 +133,12 @@ export default function AdminPanel({ events, token, onRefresh }) {
   return (
     <section className="space-y-6">
       {feedback && (
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+        <div className="rounded-xl border border-[#1F7A4C]/30 bg-[#1F7A4C]/10 px-4 py-3 text-sm font-medium text-[#1F7A4C]">
           {feedback}
         </div>
       )}
       {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+        <div className="rounded-xl border border-[#BB3333]/30 bg-[#BB3333]/10 px-4 py-3 text-sm font-medium text-[#9E2828]">
           {error}
         </div>
       )}
@@ -146,9 +146,9 @@ export default function AdminPanel({ events, token, onRefresh }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <form
           onSubmit={handleCreateEvent}
-          className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-4"
+          className="rounded-2xl border border-[#E6E1D6] bg-white p-5 shadow-sm space-y-4"
         >
-          <h3 className="text-lg font-bold text-white">Create New Event</h3>
+          <h3 className="text-lg font-bold text-[#1F1A17]">Create New Event</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input
               type="text"
@@ -158,7 +158,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
               onChange={(e) =>
                 setEventForm((f) => ({ ...f, event_code: e.target.value }))
               }
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] placeholder:text-[#8E847B] focus:border-[#BB3333] focus:bg-white focus:outline-none"
             />
             <input
               type="text"
@@ -168,7 +168,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
               onChange={(e) =>
                 setEventForm((f) => ({ ...f, name: e.target.value }))
               }
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] placeholder:text-[#8E847B] focus:border-[#BB3333] focus:bg-white focus:outline-none"
             />
             <input
               type="text"
@@ -178,7 +178,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
               onChange={(e) =>
                 setEventForm((f) => ({ ...f, venue: e.target.value }))
               }
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] placeholder:text-[#8E847B] focus:border-[#BB3333] focus:bg-white focus:outline-none"
             />
             <input
               type="text"
@@ -188,7 +188,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
               onChange={(e) =>
                 setEventForm((f) => ({ ...f, category: e.target.value }))
               }
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] placeholder:text-[#8E847B] focus:border-[#BB3333] focus:bg-white focus:outline-none"
             />
             <input
               type="datetime-local"
@@ -197,7 +197,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
               onChange={(e) =>
                 setEventForm((f) => ({ ...f, date_time: e.target.value }))
               }
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] focus:border-[#BB3333] focus:bg-white focus:outline-none"
             />
             <input
               type="number"
@@ -209,7 +209,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
               onChange={(e) =>
                 setEventForm((f) => ({ ...f, ticket_price: e.target.value }))
               }
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] placeholder:text-[#8E847B] focus:border-[#BB3333] focus:bg-white focus:outline-none"
             />
             <input
               type="number"
@@ -220,12 +220,12 @@ export default function AdminPanel({ events, token, onRefresh }) {
               onChange={(e) =>
                 setEventForm((f) => ({ ...f, seats_available: e.target.value }))
               }
-              className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white sm:col-span-2"
+              className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] placeholder:text-[#8E847B] focus:border-[#BB3333] focus:bg-white focus:outline-none sm:col-span-2"
             />
           </div>
           <button
             type="submit"
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 transition cursor-pointer"
+            className="w-full rounded-lg bg-[#BB3333] px-4 py-2 text-sm font-semibold text-white hover:bg-[#9E2828] transition cursor-pointer"
           >
             Create Event
           </button>
@@ -233,13 +233,13 @@ export default function AdminPanel({ events, token, onRefresh }) {
 
         <form
           onSubmit={handleAddSeats}
-          className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-4"
+          className="rounded-2xl border border-[#E6E1D6] bg-white p-5 shadow-sm space-y-4"
         >
-          <h3 className="text-lg font-bold text-white">Add Seats to Event</h3>
+          <h3 className="text-lg font-bold text-[#1F1A17]">Add Seats to Event</h3>
           <select
             value={seatEventId || events[0]?.id || ""}
             onChange={(e) => setSeatEventId(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            className="w-full rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] focus:border-[#BB3333] focus:bg-white focus:outline-none"
           >
             {events.map((ev) => (
               <option key={ev.id} value={ev.id}>
@@ -253,12 +253,12 @@ export default function AdminPanel({ events, token, onRefresh }) {
             required
             value={seatsToAdd}
             onChange={(e) => setSeatsToAdd(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            className="w-full rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] focus:border-[#BB3333] focus:bg-white focus:outline-none"
           />
           <button
             type="submit"
             disabled={events.length === 0}
-            className="w-full rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50 transition cursor-pointer"
+            className="w-full rounded-lg bg-[#1F1A17] px-4 py-2 text-sm font-semibold text-[#F8F7F2] hover:bg-[#BB3333] disabled:opacity-50 transition cursor-pointer"
           >
             Add Seats
           </button>
@@ -268,14 +268,14 @@ export default function AdminPanel({ events, token, onRefresh }) {
       {editingId && (
         <form
           onSubmit={handleUpdateEvent}
-          className="rounded-2xl border border-indigo-500/40 bg-slate-900 p-5 space-y-4"
+          className="rounded-2xl border border-[#BB3333]/40 bg-white p-5 shadow-sm space-y-4"
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-white">Edit Event</h3>
+            <h3 className="text-lg font-bold text-[#1F1A17]">Edit Event</h3>
             <button
               type="button"
               onClick={() => setEditingId(null)}
-              className="text-xs text-slate-400 hover:text-white cursor-pointer"
+              className="text-xs text-[#6E655E] hover:text-[#1F1A17] cursor-pointer"
             >
               Cancel Edit
             </button>
@@ -284,7 +284,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
             <div>
               <label
                 htmlFor="edit-event-code"
-                className="block text-xs text-slate-400 mb-1"
+                className="block text-xs text-[#524A44] mb-1"
               >
                 Edit Event Code
               </label>
@@ -296,13 +296,13 @@ export default function AdminPanel({ events, token, onRefresh }) {
                 onChange={(e) =>
                   setEditForm((f) => ({ ...f, event_code: e.target.value }))
                 }
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] focus:border-[#BB3333] focus:bg-white focus:outline-none"
               />
             </div>
             <div>
               <label
                 htmlFor="edit-event-name"
-                className="block text-xs text-slate-400 mb-1"
+                className="block text-xs text-[#524A44] mb-1"
               >
                 Edit Event Name
               </label>
@@ -314,13 +314,13 @@ export default function AdminPanel({ events, token, onRefresh }) {
                 onChange={(e) =>
                   setEditForm((f) => ({ ...f, name: e.target.value }))
                 }
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] focus:border-[#BB3333] focus:bg-white focus:outline-none"
               />
             </div>
             <div>
               <label
                 htmlFor="edit-event-venue"
-                className="block text-xs text-slate-400 mb-1"
+                className="block text-xs text-[#524A44] mb-1"
               >
                 Edit Venue
               </label>
@@ -332,13 +332,13 @@ export default function AdminPanel({ events, token, onRefresh }) {
                 onChange={(e) =>
                   setEditForm((f) => ({ ...f, venue: e.target.value }))
                 }
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] focus:border-[#BB3333] focus:bg-white focus:outline-none"
               />
             </div>
             <div>
               <label
                 htmlFor="edit-event-category"
-                className="block text-xs text-slate-400 mb-1"
+                className="block text-xs text-[#524A44] mb-1"
               >
                 Edit Category
               </label>
@@ -350,13 +350,13 @@ export default function AdminPanel({ events, token, onRefresh }) {
                 onChange={(e) =>
                   setEditForm((f) => ({ ...f, category: e.target.value }))
                 }
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] focus:border-[#BB3333] focus:bg-white focus:outline-none"
               />
             </div>
             <div>
               <label
                 htmlFor="edit-event-datetime"
-                className="block text-xs text-slate-400 mb-1"
+                className="block text-xs text-[#524A44] mb-1"
               >
                 Edit Date & Time
               </label>
@@ -368,13 +368,13 @@ export default function AdminPanel({ events, token, onRefresh }) {
                 onChange={(e) =>
                   setEditForm((f) => ({ ...f, date_time: e.target.value }))
                 }
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] focus:border-[#BB3333] focus:bg-white focus:outline-none"
               />
             </div>
             <div>
               <label
                 htmlFor="edit-event-price"
-                className="block text-xs text-slate-400 mb-1"
+                className="block text-xs text-[#524A44] mb-1"
               >
                 Edit Ticket Price (₹)
               </label>
@@ -388,13 +388,13 @@ export default function AdminPanel({ events, token, onRefresh }) {
                 onChange={(e) =>
                   setEditForm((f) => ({ ...f, ticket_price: e.target.value }))
                 }
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] focus:border-[#BB3333] focus:bg-white focus:outline-none"
               />
             </div>
             <div>
               <label
                 htmlFor="edit-event-seats"
-                className="block text-xs text-slate-400 mb-1"
+                className="block text-xs text-[#524A44] mb-1"
               >
                 Edit Seats Available
               </label>
@@ -410,35 +410,35 @@ export default function AdminPanel({ events, token, onRefresh }) {
                     seats_available: e.target.value,
                   }))
                 }
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="w-full rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-2 text-sm text-[#1F1A17] focus:border-[#BB3333] focus:bg-white focus:outline-none"
               />
             </div>
           </div>
           <button
             type="submit"
-            className="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-500 transition cursor-pointer"
+            className="rounded-lg bg-[#BB3333] px-5 py-2 text-sm font-semibold text-white hover:bg-[#9E2828] transition cursor-pointer"
           >
             Save Changes
           </button>
         </form>
       )}
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3">
-        <h3 className="text-lg font-bold text-white">Manage Events</h3>
+      <div className="rounded-2xl border border-[#E6E1D6] bg-white p-5 shadow-sm space-y-3">
+        <h3 className="text-lg font-bold text-[#1F1A17]">Manage Events</h3>
         {events.length === 0 ? (
-          <p className="text-sm text-slate-400">No events to manage.</p>
+          <p className="text-sm text-[#6E655E]">No events to manage.</p>
         ) : (
-          <div className="divide-y divide-slate-800">
+          <div className="divide-y divide-[#EFECE3]">
             {events.map((ev) => (
               <div
                 key={ev.id}
                 className="flex flex-wrap items-center justify-between py-3 gap-4"
               >
                 <div>
-                  <p className="text-sm font-semibold text-white">
+                  <p className="text-sm font-semibold text-[#1F1A17]">
                     {ev.name} ({ev.event_code})
                   </p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[#6E655E]">
                     {ev.venue} • {formatEventDate(ev.date_time)} •{" "}
                     {formatCurrency(ev.ticket_price)} • {ev.seats_available}{" "}
                     seats
@@ -448,14 +448,14 @@ export default function AdminPanel({ events, token, onRefresh }) {
                   <button
                     type="button"
                     onClick={() => startEditing(ev)}
-                    className="rounded-lg border border-indigo-500/40 px-3 py-1.5 text-xs font-medium text-indigo-300 hover:bg-indigo-500/15 transition cursor-pointer"
+                    className="rounded-lg border border-[#D8D0C2] bg-[#F8F7F2] px-3 py-1.5 text-xs font-medium text-[#1F1A17] hover:border-[#BB3333] hover:text-[#BB3333] transition cursor-pointer"
                   >
                     Edit
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDeleteEvent(ev.id)}
-                    className="rounded-lg border border-rose-500/40 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/15 transition cursor-pointer"
+                    className="rounded-lg border border-[#BB3333]/35 bg-[#BB3333]/10 px-3 py-1.5 text-xs font-medium text-[#BB3333] hover:bg-[#BB3333] hover:text-white transition cursor-pointer"
                   >
                     Delete
                   </button>
