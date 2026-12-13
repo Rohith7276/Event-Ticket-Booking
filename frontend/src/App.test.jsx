@@ -699,6 +699,7 @@ describe("Ticket Booking System Frontend", () => {
         vi.fn(() => pendingEvents)
       );
 
+      const fromToSpy = vi.spyOn(gsap, "fromTo");
       render(<App />);
 
       expect(screen.getByText(/loading upcoming events/i)).toBeInTheDocument();
@@ -718,8 +719,11 @@ describe("Ticket Booking System Frontend", () => {
 
       const cards = [...document.querySelectorAll(".event-card")];
       expect(cards.length).toBe(sampleEvents.length);
-      expect(gsap.getTweensOf(cards[0]).length).toBeGreaterThan(0);
-      expect(ScrollTrigger.getAll().length).toBeGreaterThan(0);
+      await waitFor(() => {
+        const animatedCard = fromToSpy.mock.calls.some(([el]) => el === cards[0]);
+        expect(animatedCard || gsap.getTweensOf(cards[0]).length > 0).toBe(true);
+        expect(ScrollTrigger.getAll().length).toBeGreaterThan(0);
+      });
     } finally {
       window.matchMedia = originalMatchMedia;
     }
@@ -1550,8 +1554,9 @@ describe("Ticket Booking System Frontend", () => {
 
     unmount();
     localStorage.clear();
+    window.history.replaceState({}, "", "/");
 
-    // 2. Admin pagination + GSAP scroll animation in Manage Events + no Admin Panel tab in navbar
+    // 2. Admin pagination + one-time GSAP animation in Manage Events + no Admin Panel tab in navbar
     localStorage.setItem("tb_token", "jwt-token-admin");
     localStorage.setItem(
       "tb_user",
@@ -1573,19 +1578,22 @@ describe("Ticket Booking System Frontend", () => {
     ).not.toBeInTheDocument();
 
     // Verify one-time GSAP arrival animation ran on Manage Events rows WITHOUT ScrollTrigger
-    const animatedManageRows = fromToSpy.mock.calls.some(([target, , toVars]) => {
-      const list = target && typeof target.length === "number" ? [...target] : [target];
-      return (
-        list.some((el) => el?.classList?.contains("admin-manage-row")) &&
-        Boolean(toVars?.stagger) &&
-        !toVars?.paused
+    await waitFor(() => {
+      const animatedManageRows = fromToSpy.mock.calls.some(([target, , toVars]) => {
+        const list =
+          target && typeof target.length === "number" ? [...target] : [target];
+        return (
+          list.some((el) => el?.classList?.contains("admin-manage-row")) &&
+          Boolean(toVars?.stagger) &&
+          !toVars?.paused
+        );
+      });
+      const hasManageScrollTrigger = scrollTriggerSpy.mock.calls.some(([cfg]) =>
+        cfg?.trigger?.classList?.contains("admin-manage-slot")
       );
+      expect(animatedManageRows).toBe(true);
+      expect(hasManageScrollTrigger).toBe(false);
     });
-    const hasManageScrollTrigger = scrollTriggerSpy.mock.calls.some(([cfg]) =>
-      cfg?.trigger?.classList?.contains("admin-manage-slot")
-    );
-    expect(animatedManageRows).toBe(true);
-    expect(hasManageScrollTrigger).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: /^next$/i }));
     expect(await screen.findByText("Paged Event 7")).toBeInTheDocument();

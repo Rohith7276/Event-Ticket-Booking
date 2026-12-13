@@ -143,12 +143,6 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
     }
   };
 
-  const handleFillDemo = () => {
-    setMode("login");
-    setEmail("user@ticketbooking.demo");
-    setPassword("UserPass123!");
-  };
-
   const isLogin = mode === "login";
 
   const card = (
@@ -324,17 +318,6 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
               ? "Sign In \u2192"
               : "Create Account \u2192"}
         </button>
-
-        <div className="flex items-center justify-between pt-1 border-t border-[var(--border-subtle)] text-xs text-[var(--text-muted)]">
-          <span>Testing right away?</span>
-          <button
-            type="button"
-            onClick={handleFillDemo}
-            className="font-semibold text-[var(--brand-primary)] hover:underline cursor-pointer"
-          >
-            Fill demo user
-          </button>
-        </div>
       </form>
     </div>
   );
