@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import toast from "react-hot-toast";
 import App from "./App.jsx";
 import EventsDashboard from "./components/EventsDashboard.jsx";
 import HomePage from "./components/HomePage.jsx";
@@ -1041,6 +1042,102 @@ describe("Ticket Booking System Frontend", () => {
         (el) => el?.classList?.contains("event-card")
       );
       expect(animatedEventCard).toBe(true);
+    });
+  });
+
+  it("uses react-hot-toast Toaster and toast notifications for booking, auth, and cancellation feedback", async () => {
+    const successSpy = vi.spyOn(toast, "success");
+    const errorSpy = vi.spyOn(toast, "error");
+
+    const fetchMock = vi.fn((url, options = {}) => {
+      if (url.includes("/api/auth/login")) {
+        const body = JSON.parse(options.body || "{}");
+        if (body.password === "wrong") {
+          return mockJsonResponse({ error: "Invalid credentials" }, false, 401);
+        }
+        return mockJsonResponse({
+          token: "jwt-token-user",
+          user: {
+            id: "u-1",
+            name: "Rohith",
+            email: "rohith@example.com",
+            role: "USER",
+          },
+        });
+      }
+      if (url.includes("/api/events/evt-1/book") && options.method === "POST") {
+        return mockJsonResponse({
+          booking: { id: "bk-1", tickets: 1, total_price: "50.00" },
+        });
+      }
+      if (url.includes("/api/bookings/bk-1/cancel") && options.method === "POST") {
+        return mockJsonResponse({ booking: { id: "bk-1", status: "CANCELLED" } });
+      }
+      if (url.includes("/api/events")) {
+        return mockJsonResponse({ events: [sampleEvents[0]] });
+      }
+      if (url.includes("/api/bookings/me")) {
+        return mockJsonResponse({
+          bookings: [
+            {
+              id: "bk-1",
+              event_id: "evt-1",
+              event_name: "Tech Summit",
+              event_code: "EVT-101",
+              venue: "Grand Hall",
+              date_time: daysFromNow(7),
+              tickets: 1,
+              total_price: "50.00",
+              status: "CONFIRMED",
+            },
+          ],
+        });
+      }
+      return mockJsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: "rohith@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/password/i), {
+      target: { value: "wrong" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
+
+    await waitFor(() => {
+      expect(errorSpy).toHaveBeenCalledWith("Invalid credentials");
+    });
+    expect(await screen.findByText("Invalid credentials")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/password/i), {
+      target: { value: "Password123!" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
+
+    await waitFor(() => {
+      expect(successSpy).toHaveBeenCalled();
+    });
+
+    fireEvent.click(await screen.findByRole("button", { name: /^events$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^book$/i }));
+
+    await waitFor(() => {
+      expect(successSpy).toHaveBeenCalledWith(
+        expect.stringMatching(/booking confirmed/i)
+      );
+    });
+    expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^my bookings$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^cancel$/i }));
+
+    await waitFor(() => {
+      expect(successSpy).toHaveBeenCalledWith(
+        expect.stringMatching(/booking cancelled/i)
+      );
     });
   });
 });
