@@ -1586,4 +1586,81 @@ describe("Ticket Booking System Frontend", () => {
     expect(await screen.findByText("Paged Event 7")).toBeInTheDocument();
     expect(screen.queryByText("Paged Event 1")).not.toBeInTheDocument();
   });
+
+  it("keeps paginated container height stable on sparse final pages and reveals bottom-of-page items below 75vh", async () => {
+    const manyEvents = Array.from({ length: 8 }, (_, idx) => ({
+      ...sampleEvents[0],
+      id: `evt-b-${idx + 1}`,
+      event_code: `EVT-B-${idx + 1}`,
+      name: `Bottom Event ${idx + 1}`,
+      date_time: daysFromNow(idx + 2),
+      seats_available: 12,
+    }));
+
+    localStorage.setItem("tb_token", "jwt-token-admin");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "a-1",
+        name: "Admin",
+        email: "admin@example.com",
+        role: "ADMIN",
+      })
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => mockJsonResponse({ events: manyEvents }))
+    );
+
+    const originalGetRect = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () {
+      if (this.classList?.contains("admin-manage-slot")) {
+        const idx = Number(
+          this.textContent?.match(/Bottom Event (\d+)/)?.[1] || 1
+        );
+        // Bottom row on page 1 sits between 75vh (576px) and 100vh (768px) at page bottom
+        if (idx === 6) {
+          return {
+            top: 660,
+            bottom: 730,
+            left: 0,
+            right: 800,
+            width: 800,
+            height: 70,
+          };
+        }
+        return {
+          top: 200,
+          bottom: 270,
+          left: 0,
+          right: 800,
+          width: 800,
+          height: 70,
+        };
+      }
+      return originalGetRect.call(this);
+    };
+
+    try {
+      render(<App />);
+
+      expect(await screen.findByText("Bottom Event 6")).toBeInTheDocument();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      // Wait for bottom row GSAP reveal at bottom of page (must not stay stuck at opacity 0)
+      const rows = [...document.querySelectorAll(".admin-manage-row")];
+      expect(rows).toHaveLength(6);
+      await waitFor(() => {
+        expect(Number(rows[5].style.opacity)).toBeGreaterThan(0);
+      });
+
+      // Switch to sparse page 2 (only 2 items): container preserves min-h-[430px]
+      fireEvent.click(screen.getByRole("button", { name: /^next$/i }));
+      expect(await screen.findByText("Bottom Event 7")).toBeInTheDocument();
+      const manageListWrapper = document.querySelector(".admin-manage-list-wrap");
+      expect(manageListWrapper?.className).toContain("min-h-[430px]");
+    } finally {
+      Element.prototype.getBoundingClientRect = originalGetRect;
+    }
+  });
 });
