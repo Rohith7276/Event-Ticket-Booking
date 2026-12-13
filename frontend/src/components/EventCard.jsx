@@ -25,6 +25,7 @@ export default function EventCard({
   const hoveredRef = useRef(false);
 
   const [zActive, setZActive] = useState(false);
+  const [isZoomed, setIsZoomed] = useState(false);
   const [showcaseOpen, setShowcaseOpen] = useState(false);
 
   useEffect(() => {
@@ -56,6 +57,7 @@ export default function EventCard({
   const handleMouseEnter = () => {
     hoveredRef.current = true;
     setZActive(true);
+    setIsZoomed(true);
     if (!tiltRef.current) return;
 
     if (stubRef.current) {
@@ -99,6 +101,7 @@ export default function EventCard({
 
   const handleMouseLeave = () => {
     hoveredRef.current = false;
+    setIsZoomed(false);
 
     if (tiltRef.current) {
       gsap.to(tiltRef.current, {
@@ -178,7 +181,9 @@ export default function EventCard({
         <article
           ref={tiltRef}
           style={{ transformStyle: "preserve-3d" }}
-          className="ticket-tilt-layer surface-card relative flex h-full flex-col justify-between p-5 hover:shadow-xl hover:border-[var(--accent)] transition-[box-shadow,border-color] duration-200 space-y-4 overflow-hidden"
+          className={`ticket-tilt-layer surface-card relative flex h-full flex-col justify-between p-5 hover:border-[var(--accent)] transition-[box-shadow,border-color] duration-200 space-y-4 overflow-hidden ${
+            isZoomed ? "ticket-zoomed-shadow" : ""
+          }`}
         >
           <div className="absolute inset-x-0 top-0 h-1 bg-[var(--accent)]" />
 
