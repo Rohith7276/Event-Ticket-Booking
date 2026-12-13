@@ -1,14 +1,17 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { apiRequest } from "../api/client.js";
+import { useScrollReveal } from "../hooks/useGsapAnimations.js";
 import {
   formatCurrency,
   formatEventDate,
   isEventStarted,
 } from "../utils/format.js";
 import EventDetailsModal from "./EventDetailsModal.jsx";
+import PaginationControls from "./PaginationControls.jsx";
 
 const EVENT_CATEGORIES = ["Concert", "Conference", "Sports", "Theatre"];
+const MANAGE_PAGE_SIZE = 6;
 
 const initialEventForm = {
   event_code: "",
@@ -56,15 +59,22 @@ function toDatetimeLocalValue(isoString) {
   )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-export default function AdminPanel({ events, token, onRefresh }) {
+export default function AdminPanel({
+  events,
+  token,
+  theme = "light",
+  onRefresh,
+}) {
   const [eventForm, setEventForm] = useState(initialEventForm);
   const [createOpen, setCreateOpen] = useState(true);
   const [manageSearch, setManageSearch] = useState("");
+  const [managePage, setManagePage] = useState(1);
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState(initialEventForm);
   const [rowSeatCounts, setRowSeatCounts] = useState({});
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [previewEvent, setPreviewEvent] = useState(null);
+  const manageListRef = useRef(null);
 
   const totalOpenSeats = events.reduce(
     (sum, ev) => sum + Math.max(0, Number(ev.seats_available) || 0),
@@ -82,6 +92,26 @@ export default function AdminPanel({ events, token, onRefresh }) {
           .some((field) => field.toLowerCase().includes(query))
       )
     : events;
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredEvents.length / MANAGE_PAGE_SIZE)
+  );
+  const safePage = Math.min(managePage, totalPages);
+  const paginatedEvents = filteredEvents.slice(
+    (safePage - 1) * MANAGE_PAGE_SIZE,
+    safePage * MANAGE_PAGE_SIZE
+  );
+  const manageSignature = paginatedEvents
+    .map((ev) => `${ev.id}:${ev.seats_available}`)
+    .join(",");
+
+  useScrollReveal(
+    manageListRef,
+    ".admin-manage-slot",
+    ".admin-manage-row",
+    `${manageSignature}|page:${safePage}|${theme}`
+  );
 
   const handleCreateEvent = async (e) => {
     e.preventDefault();
@@ -723,7 +753,10 @@ export default function AdminPanel({ events, token, onRefresh }) {
           <input
             type="search"
             value={manageSearch}
-            onChange={(e) => setManageSearch(e.target.value)}
+            onChange={(e) => {
+              setManageSearch(e.target.value);
+              setManagePage(1);
+            }}
             placeholder="Filter events by title, code, or venue..."
             className="theme-input w-full sm:w-72 rounded-xl px-3 py-2 text-xs sm:text-sm"
           />
@@ -734,134 +767,146 @@ export default function AdminPanel({ events, token, onRefresh }) {
             No matching events to manage.
           </p>
         ) : (
-          <div className="divide-y divide-[var(--border-subtle)]">
-            {filteredEvents.map((ev) => {
-              const rowSeats = rowSeatCounts[ev.id] ?? 10;
-              const isConfirmingDelete = confirmDeleteId === ev.id;
-              const started = isEventStarted(ev.date_time);
-              const soldOut = Number(ev.seats_available) <= 0;
-              const availabilityText = started
-                ? "Event Started"
-                : soldOut
-                  ? "Sold Out"
-                  : ev.booked_seats !== undefined && ev.total_seats !== undefined
-                    ? `${ev.booked_seats} / ${ev.total_seats} seats available`
-                    : `${ev.seats_available} seats available`;
-              const statusClass = started
-                ? "bg-[var(--bg-warning-soft)] text-[var(--text-warning)] border-[var(--border-warning)]"
-                : soldOut
-                  ? "bg-[var(--bg-danger-soft)] text-[#C82323] dark:text-[#E03E3E] border-[var(--border-danger)]"
-                  : "bg-[var(--bg-success-soft)] text-[#1B7A43] dark:text-[#22A05B] border-[var(--border-success)]";
+          <div className="space-y-4">
+            <div
+              ref={manageListRef}
+              className="divide-y divide-[var(--border-subtle)]"
+            >
+              {paginatedEvents.map((ev) => {
+                const rowSeats = rowSeatCounts[ev.id] ?? 10;
+                const isConfirmingDelete = confirmDeleteId === ev.id;
+                const started = isEventStarted(ev.date_time);
+                const soldOut = Number(ev.seats_available) <= 0;
+                const availabilityText = started
+                  ? "Event Started"
+                  : soldOut
+                    ? "Sold Out"
+                    : ev.booked_seats !== undefined && ev.total_seats !== undefined
+                      ? `${ev.booked_seats} / ${ev.total_seats} seats available`
+                      : `${ev.seats_available} seats available`;
+                const statusClass = started
+                  ? "bg-[var(--bg-warning-soft)] text-[var(--text-warning)] border-[var(--border-warning)]"
+                  : soldOut
+                    ? "bg-[var(--bg-danger-soft)] text-[#C82323] dark:text-[#E03E3E] border-[var(--border-danger)]"
+                    : "bg-[var(--bg-success-soft)] text-[#1B7A43] dark:text-[#22A05B] border-[var(--border-success)]";
 
-              return (
-                <div
-                  key={ev.id}
-                  className="flex flex-wrap items-center justify-between py-3.5 gap-4"
-                >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-bold text-[var(--text-primary)]">
-                        {ev.name}
-                      </p>
-                      <span className="font-mono text-xs text-[var(--text-muted)]">
-                        {ev.event_code}
-                      </span>
-                      <span className="rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
-                        {ev.category}
-                      </span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${statusClass}`}
-                      >
-                        {availabilityText}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      {ev.venue} • {formatEventDate(ev.date_time)} •{" "}
-                      {formatCurrency(ev.ticket_price)}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPreviewEvent(ev)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[#C82323] dark:hover:border-[#E03E3E] hover:text-[#C82323] dark:hover:text-[#E03E3E] transition cursor-pointer"
-                    >
-                      <svg
-                        width="13"
-                        height="13"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-                        <circle cx="12" cy="12" r="3" />
-                      </svg>
-                      View
-                    </button>
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="number"
-                        min={1}
-                        aria-label={`Add seats for ${ev.name}`}
-                        value={rowSeats}
-                        onChange={(e) =>
-                          setRowSeatCounts((prev) => ({
-                            ...prev,
-                            [ev.id]: Math.max(1, Number(e.target.value) || 1),
-                          }))
-                        }
-                        className="theme-input w-16 rounded-lg px-2 py-1 text-xs"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => addSeatsToEvent(ev.id, rowSeats)}
-                        className="rounded-lg border border-[var(--border-input)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[#C82323] dark:hover:border-[#E03E3E] hover:text-[#C82323] dark:hover:text-[#E03E3E] transition cursor-pointer"
-                      >
-                        + Add Seats
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => startEditing(ev)}
-                      className="rounded-lg border border-[var(--border-input)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[#C82323] dark:hover:border-[#E03E3E] hover:text-[#C82323] dark:hover:text-[#E03E3E] transition cursor-pointer"
-                    >
-                      Edit
-                    </button>
-                    {isConfirmingDelete ? (
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteEvent(ev.id)}
-                          className="rounded-lg bg-[#C82323] dark:bg-[#E03E3E] px-2.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 transition cursor-pointer"
-                        >
-                          Confirm Delete
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="rounded-lg border border-[var(--border-input)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
-                        >
-                          Keep Event
-                        </button>
+                return (
+                  <div key={ev.id} className="admin-manage-slot">
+                    <div className="admin-manage-row flex flex-wrap items-center justify-between py-3.5 gap-4">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-bold text-[var(--text-primary)]">
+                            {ev.name}
+                          </p>
+                          <span className="font-mono text-xs text-[var(--text-muted)]">
+                            {ev.event_code}
+                          </span>
+                          <span className="rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-secondary)]">
+                            {ev.category}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${statusClass}`}
+                          >
+                            {availabilityText}
+                          </span>
+                        </div>
+                        <p className="text-xs text-[var(--text-secondary)]">
+                          {ev.venue} • {formatEventDate(ev.date_time)} •{" "}
+                          {formatCurrency(ev.ticket_price)}
+                        </p>
                       </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(ev.id)}
-                        className="rounded-lg border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-3 py-1.5 text-xs font-semibold text-[#C82323] dark:text-[#E03E3E] hover:bg-[#C82323] dark:hover:bg-[#E03E3E] hover:text-white transition cursor-pointer"
-                      >
-                        Delete
-                      </button>
-                    )}
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewEvent(ev)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[#C82323] dark:hover:border-[#E03E3E] hover:text-[#C82323] dark:hover:text-[#E03E3E] transition cursor-pointer"
+                        >
+                          <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
+                          View
+                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            min={1}
+                            aria-label={`Add seats for ${ev.name}`}
+                            value={rowSeats}
+                            onChange={(e) =>
+                              setRowSeatCounts((prev) => ({
+                                ...prev,
+                                [ev.id]: Math.max(1, Number(e.target.value) || 1),
+                              }))
+                            }
+                            className="theme-input w-16 rounded-lg px-2 py-1 text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => addSeatsToEvent(ev.id, rowSeats)}
+                            className="rounded-lg border border-[var(--border-input)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[#C82323] dark:hover:border-[#E03E3E] hover:text-[#C82323] dark:hover:text-[#E03E3E] transition cursor-pointer"
+                          >
+                            + Add Seats
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => startEditing(ev)}
+                          className="rounded-lg border border-[var(--border-input)] bg-[var(--bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[#C82323] dark:hover:border-[#E03E3E] hover:text-[#C82323] dark:hover:text-[#E03E3E] transition cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        {isConfirmingDelete ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteEvent(ev.id)}
+                              className="rounded-lg bg-[#C82323] dark:bg-[#E03E3E] px-2.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 transition cursor-pointer"
+                            >
+                              Confirm Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="rounded-lg border border-[var(--border-input)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
+                            >
+                              Keep Event
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(ev.id)}
+                            className="rounded-lg border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-3 py-1.5 text-xs font-semibold text-[#C82323] dark:text-[#E03E3E] hover:bg-[#C82323] dark:hover:bg-[#E03E3E] hover:text-white transition cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
+
+            <PaginationControls
+              currentPage={safePage}
+              totalPages={totalPages}
+              totalItems={filteredEvents.length}
+              pageSize={MANAGE_PAGE_SIZE}
+              onPageChange={setManagePage}
+            />
           </div>
         )}
       </div>

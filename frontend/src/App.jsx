@@ -403,6 +403,7 @@ function AppRoutes() {
                     <AdminPanel
                       events={events}
                       token={token}
+                      theme={theme}
                       onRefresh={() => fetchEvents(token, true)}
                     />
                   ) : (

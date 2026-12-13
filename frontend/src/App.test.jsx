@@ -1561,6 +1561,7 @@ describe("Ticket Booking System Frontend", () => {
       })
     );
     const fromToSpy = vi.spyOn(gsap, "fromTo");
+    const scrollTriggerSpy = vi.spyOn(ScrollTrigger, "create");
     render(<App />);
 
     expect(await screen.findByText("Paged Event 1")).toBeInTheDocument();
@@ -1569,12 +1570,17 @@ describe("Ticket Booking System Frontend", () => {
       screen.queryByRole("button", { name: /^admin panel$/i })
     ).not.toBeInTheDocument();
 
-    // Verify GSAP scroll-to-view animation ran on .admin-manage-row
-    const animatedManageRow = fromToSpy.mock.calls.some(
-      ([el, , toVars]) =>
-        el?.classList?.contains("admin-manage-row") && Boolean(toVars?.scrollTrigger)
+    // Verify GSAP scroll-to-view animation & ScrollTrigger ran on Manage Events rows
+    const animatedManageRow = fromToSpy.mock.calls.some(([el]) =>
+      el?.classList?.contains("admin-manage-row")
+    );
+    const hasManageScrollTrigger = scrollTriggerSpy.mock.calls.some(
+      ([cfg]) =>
+        cfg?.trigger?.classList?.contains("admin-manage-slot") &&
+        cfg?.start === "top 75%"
     );
     expect(animatedManageRow).toBe(true);
+    expect(hasManageScrollTrigger).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: /^next$/i }));
     expect(await screen.findByText("Paged Event 7")).toBeInTheDocument();

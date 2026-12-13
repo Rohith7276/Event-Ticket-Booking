@@ -15,13 +15,11 @@ export default function Navbar({
   const hasToggledRef = useRef(false);
 
   const isAdmin = user?.role === "ADMIN";
-  const navItems = isAdmin
-    ? [{ path: "/admin", label: "Admin Panel" }]
-    : [
-        { path: "/", label: "Home" },
-        { path: "/events", label: "Events" },
-        { path: "/bookings", label: "My Bookings" },
-      ];
+  const navItems = [
+    { path: "/", label: "Home" },
+    { path: "/events", label: "Events" },
+    { path: "/bookings", label: "My Bookings" },
+  ];
 
   useEffect(() => {
     if (!hasToggledRef.current) return;
@@ -114,7 +112,7 @@ export default function Navbar({
           </h1>
         </button>
 
-        {user && (
+        {user && !isAdmin && (
           <nav
             aria-label="Primary"
             className="flex items-center gap-5 sm:gap-7 h-full overflow-x-auto"
