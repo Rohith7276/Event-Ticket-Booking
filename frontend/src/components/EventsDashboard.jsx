@@ -1,5 +1,10 @@
 import { useState } from "react";
 import { apiRequest } from "../api/client.js";
+import {
+  formatCurrency,
+  formatEventDate,
+  isEventStarted,
+} from "../utils/format.js";
 
 export default function EventsDashboard({
   events,
@@ -58,9 +63,9 @@ export default function EventsDashboard({
         body: { tickets },
       });
       setStatusMessage(
-        `Booking confirmed for ${res.booking.tickets} ticket(s)! Total: $${Number(
+        `Booking confirmed for ${res.booking.tickets} ticket(s)! Total: ${formatCurrency(
           res.booking.total_price
-        ).toFixed(2)}`
+        )}`
       );
       onBookingSuccess();
     } catch (err) {
@@ -174,7 +179,7 @@ export default function EventsDashboard({
           {events.map((event) => {
             const count = ticketCounts[event.id] ?? 1;
             const soldOut = event.seats_available <= 0;
-            const hasStarted = new Date(event.date_time) <= new Date();
+            const hasStarted = isEventStarted(event.date_time);
             const bookingDisabled = soldOut || hasStarted;
 
             return (
@@ -194,14 +199,14 @@ export default function EventsDashboard({
                   <h3 className="text-lg font-bold text-white">{event.name}</h3>
                   <p className="text-sm text-slate-400">{event.venue}</p>
                   <p className="text-xs text-slate-400">
-                    {new Date(event.date_time).toLocaleString()}
+                    {formatEventDate(event.date_time)}
                   </p>
                 </div>
 
                 <div className="space-y-3 pt-3 border-t border-slate-800">
                   <div className="flex items-center justify-between text-sm">
                     <span className="font-semibold text-white">
-                      ${Number(event.ticket_price).toFixed(2)} / ticket
+                      {formatCurrency(event.ticket_price)} / ticket
                     </span>
                     <span
                       className={`text-xs font-medium ${

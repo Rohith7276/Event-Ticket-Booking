@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { apiRequest } from "../api/client.js";
+import { formatCurrency, formatEventDate } from "../utils/format.js";
 
 const initialEventForm = {
   event_code: "",
@@ -438,9 +439,9 @@ export default function AdminPanel({ events, token, onRefresh }) {
                     {ev.name} ({ev.event_code})
                   </p>
                   <p className="text-xs text-slate-400">
-                    {ev.venue} • {new Date(ev.date_time).toLocaleString()} • $
-                    {Number(ev.ticket_price).toFixed(2)} •{" "}
-                    {ev.seats_available} seats
+                    {ev.venue} • {formatEventDate(ev.date_time)} •{" "}
+                    {formatCurrency(ev.ticket_price)} • {ev.seats_available}{" "}
+                    seats
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

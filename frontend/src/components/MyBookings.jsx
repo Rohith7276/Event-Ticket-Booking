@@ -1,5 +1,10 @@
 import { useState } from "react";
 import { apiRequest } from "../api/client.js";
+import {
+  formatCurrency,
+  formatEventDate,
+  isEventStarted,
+} from "../utils/format.js";
 
 export default function MyBookings({ bookings, loading, token, onUpdated }) {
   const [cancellingId, setCancellingId] = useState(null);
@@ -42,7 +47,7 @@ export default function MyBookings({ bookings, loading, token, onUpdated }) {
       ) : (
         <div className="space-y-3">
           {bookings.map((booking) => {
-            const eventStarted = new Date(booking.date_time) <= new Date();
+            const eventStarted = isEventStarted(booking.date_time);
             const canCancel = booking.status === "CONFIRMED" && !eventStarted;
 
             return (
@@ -74,12 +79,11 @@ export default function MyBookings({ bookings, loading, token, onUpdated }) {
                     )}
                   </div>
                   <p className="text-sm text-slate-400">
-                    {booking.venue} •{" "}
-                    {new Date(booking.date_time).toLocaleString()}
+                    {booking.venue} • {formatEventDate(booking.date_time)}
                   </p>
                   <p className="text-xs text-slate-300">
                     Tickets: <strong>{booking.tickets}</strong> • Total:{" "}
-                    <strong>${Number(booking.total_price).toFixed(2)}</strong>
+                    <strong>{formatCurrency(booking.total_price)}</strong>
                   </p>
                 </div>
 
