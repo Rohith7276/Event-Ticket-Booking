@@ -126,7 +126,7 @@ export default function EventsDashboard({
             step="0.01"
             value={minPrice}
             onChange={(e) => setMinPrice(e.target.value)}
-            placeholder="Min Price"
+            placeholder="Min Price (₹)"
             className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
           />
           <input
@@ -135,7 +135,7 @@ export default function EventsDashboard({
             step="0.01"
             value={maxPrice}
             onChange={(e) => setMaxPrice(e.target.value)}
-            placeholder="Max Price"
+            placeholder="Max Price (₹)"
             className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
           />
           <div className="flex gap-2">
