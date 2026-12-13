@@ -627,4 +627,61 @@ describe("Ticket Booking System Frontend", () => {
       vi.useRealTimers();
     }
   });
+
+  it("keeps GSAP animations active even when OS prefers-reduced-motion is enabled and shows loading state on direct /events refresh", async () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn(() => ({
+      matches: true,
+      media: "(prefers-reduced-motion: reduce)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+
+    let resolveEvents;
+    const pendingEvents = new Promise((resolve) => {
+      resolveEvents = resolve;
+    });
+
+    try {
+      localStorage.setItem("tb_token", "jwt-token-user");
+      localStorage.setItem(
+        "tb_user",
+        JSON.stringify({
+          id: "u-1",
+          name: "Rohith",
+          email: "rohith@example.com",
+          role: "USER",
+        })
+      );
+      window.history.pushState({}, "", "/events");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(() => pendingEvents)
+      );
+
+      render(<App />);
+
+      expect(screen.getByText(/loading upcoming events/i)).toBeInTheDocument();
+      expect(
+        screen.queryByText(/no matching upcoming events found/i)
+      ).not.toBeInTheDocument();
+
+      resolveEvents({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ events: sampleEvents }),
+      });
+
+      expect(
+        await screen.findByRole("heading", { name: "Tech Summit" })
+      ).toBeInTheDocument();
+
+      const cards = [...document.querySelectorAll(".event-card")];
+      expect(cards.length).toBe(sampleEvents.length);
+      expect(gsap.getTweensOf(cards[0]).length).toBeGreaterThan(0);
+      expect(ScrollTrigger.getAll().length).toBeGreaterThan(0);
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
 });
