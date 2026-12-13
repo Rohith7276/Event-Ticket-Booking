@@ -6,6 +6,7 @@ import {
   formatEventDate,
   isEventStarted,
 } from "../utils/format.js";
+import EventDetailsModal from "./EventDetailsModal.jsx";
 
 const EVENT_CATEGORIES = ["Concert", "Conference", "Sports", "Theatre"];
 
@@ -63,6 +64,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
   const [editForm, setEditForm] = useState(initialEventForm);
   const [rowSeatCounts, setRowSeatCounts] = useState({});
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [previewEvent, setPreviewEvent] = useState(null);
 
   const totalOpenSeats = events.reduce(
     (sum, ev) => sum + Math.max(0, Number(ev.seats_available) || 0),
@@ -780,6 +782,27 @@ export default function AdminPanel({ events, token, onRefresh }) {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewEvent(ev)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[#C82323] dark:hover:border-[#E03E3E] hover:text-[#C82323] dark:hover:text-[#E03E3E] transition cursor-pointer"
+                    >
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                      View
+                    </button>
                     <div className="flex items-center gap-1.5">
                       <input
                         type="number"
@@ -842,6 +865,20 @@ export default function AdminPanel({ events, token, onRefresh }) {
           </div>
         )}
       </div>
+
+      {previewEvent && (
+        <EventDetailsModal
+          key={previewEvent.id}
+          event={previewEvent}
+          token={token}
+          isAdmin
+          onEdit={(ev) => {
+            setPreviewEvent(null);
+            startEditing(ev);
+          }}
+          onClose={() => setPreviewEvent(null)}
+        />
+      )}
     </section>
   );
 }

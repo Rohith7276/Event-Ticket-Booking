@@ -273,27 +273,29 @@ export default function ProfilePage({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => onNavigate("/events")}
-                className="rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-bold text-[var(--accent-text)] hover:bg-[var(--brand-hover)] transition cursor-pointer"
-              >
-                Browse Events &rarr;
-              </button>
               {!isAdmin && (
-                <button
-                  type="button"
-                  onClick={() => onNavigate("/bookings")}
-                  className="rounded-xl border border-[var(--border-editorial)] bg-[var(--bg-elevated)] px-4 py-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition cursor-pointer"
-                >
-                  My Bookings
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("/events")}
+                    className="rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-bold text-[var(--accent-text)] hover:bg-[var(--brand-hover)] transition cursor-pointer"
+                  >
+                    Browse Events &rarr;
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate("/bookings")}
+                    className="rounded-xl border border-[var(--border-editorial)] bg-[var(--bg-elevated)] px-4 py-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition cursor-pointer"
+                  >
+                    My Bookings
+                  </button>
+                </>
               )}
               {isAdmin && (
                 <button
                   type="button"
                   onClick={() => onNavigate("/admin")}
-                  className="rounded-xl border border-[var(--border-editorial)] bg-[var(--bg-elevated)] px-4 py-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition cursor-pointer"
+                  className="sm:col-span-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-bold text-[var(--accent-text)] hover:bg-[var(--brand-hover)] transition cursor-pointer"
                 >
                   Open Admin Panel
                 </button>

@@ -16,11 +16,7 @@ export default function Navbar({
 
   const isAdmin = user?.role === "ADMIN";
   const navItems = isAdmin
-    ? [
-        { path: "/", label: "Home" },
-        { path: "/events", label: "Events" },
-        { path: "/admin", label: "Admin Panel" },
-      ]
+    ? [{ path: "/admin", label: "Admin Panel" }]
     : [
         { path: "/", label: "Home" },
         { path: "/events", label: "Events" },
@@ -67,7 +63,7 @@ export default function Navbar({
       <div className="mx-auto max-w-6xl px-4 h-16 flex items-center justify-between gap-3 sm:gap-4">
         <button
           type="button"
-          onClick={() => onNavigate("/")}
+          onClick={() => onNavigate(isAdmin ? "/admin" : "/")}
           className="flex items-center gap-2.5 cursor-pointer shrink-0"
         >
           <svg

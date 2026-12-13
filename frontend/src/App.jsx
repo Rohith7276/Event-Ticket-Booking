@@ -223,7 +223,7 @@ function AppRoutes() {
     setUser(newUser);
     localStorage.setItem("tb_token", newToken);
     localStorage.setItem("tb_user", JSON.stringify(newUser));
-    navigate("/");
+    navigate(newUser?.role === "ADMIN" ? "/admin" : "/");
   };
 
   const handleLogout = () => {
@@ -248,12 +248,13 @@ function AppRoutes() {
   }, []);
 
   const isAdmin = user?.role === "ADMIN";
-  const activeRoute =
-    currentPath === "/admin" && !isAdmin
+  const activeRoute = isAdmin
+    ? currentPath === "/profile"
+      ? "/profile"
+      : "/admin"
+    : currentPath === "/admin"
       ? "/"
-      : currentPath === "/bookings" && isAdmin
-        ? "/admin"
-        : currentPath;
+      : currentPath;
 
   return (
     <div className="min-h-screen bg-[#F8F7F2] dark:bg-[#0F0E0D] bg-[var(--bg-page)] text-[#1E1E1E] dark:text-[#F4F1EA] text-[var(--text-primary)]">
@@ -312,44 +313,52 @@ function AppRoutes() {
               <Route
                 path="/"
                 element={
-                  <HomePage
-                    events={events}
-                    loading={eventsLoading}
-                    token={token}
-                    theme={theme}
-                    isAdmin={isAdmin}
-                    onNavigate={navigate}
-                    onBookingSuccess={() => {
-                      fetchEvents(token, false);
-                      fetchBookings(token);
-                    }}
-                  />
+                  isAdmin ? (
+                    <Navigate to="/admin" replace />
+                  ) : (
+                    <HomePage
+                      events={events}
+                      loading={eventsLoading}
+                      token={token}
+                      theme={theme}
+                      isAdmin={isAdmin}
+                      onNavigate={navigate}
+                      onBookingSuccess={() => {
+                        fetchEvents(token, false);
+                        fetchBookings(token);
+                      }}
+                    />
+                  )
                 }
               />
               <Route
                 path="/events"
                 element={
-                  <EventsDashboard
-                    events={events}
-                    loading={eventsLoading}
-                    token={token}
-                    theme={theme}
-                    isAdmin={isAdmin}
-                    onNavigate={navigate}
-                    onSearch={searchEvents}
-                    onResetSearch={() => {
-                      activeSearchFiltersRef.current = null;
-                      fetchEvents(token, false);
-                    }}
-                    onBookingSuccess={() => {
-                      if (activeSearchFiltersRef.current) {
-                        searchEvents(activeSearchFiltersRef.current);
-                      } else {
+                  isAdmin ? (
+                    <Navigate to="/admin" replace />
+                  ) : (
+                    <EventsDashboard
+                      events={events}
+                      loading={eventsLoading}
+                      token={token}
+                      theme={theme}
+                      isAdmin={isAdmin}
+                      onNavigate={navigate}
+                      onSearch={searchEvents}
+                      onResetSearch={() => {
+                        activeSearchFiltersRef.current = null;
                         fetchEvents(token, false);
-                      }
-                      fetchBookings(token);
-                    }}
-                  />
+                      }}
+                      onBookingSuccess={() => {
+                        if (activeSearchFiltersRef.current) {
+                          searchEvents(activeSearchFiltersRef.current);
+                        } else {
+                          fetchEvents(token, false);
+                        }
+                        fetchBookings(token);
+                      }}
+                    />
+                  )
                 }
               />
               <Route
@@ -390,11 +399,10 @@ function AppRoutes() {
               <Route
                 path="/admin"
                 element={
-                  user.role === "ADMIN" ? (
+                  isAdmin ? (
                     <AdminPanel
                       events={events}
                       token={token}
-                      theme={theme}
                       onRefresh={() => fetchEvents(token, true)}
                     />
                   ) : (
@@ -402,8 +410,14 @@ function AppRoutes() {
                   )
                 }
               />
-              <Route path="/auth" element={<Navigate to="/" replace />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route
+                path="/auth"
+                element={<Navigate to={isAdmin ? "/admin" : "/"} replace />}
+              />
+              <Route
+                path="*"
+                element={<Navigate to={isAdmin ? "/admin" : "/"} replace />}
+              />
             </Routes>
           </div>
         )}

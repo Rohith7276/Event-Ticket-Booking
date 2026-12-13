@@ -16,6 +16,7 @@ export default function EventDetailsModal({
   initialTicketCount = 1,
   isAdmin = false,
   onManage,
+  onEdit,
   onClose,
   onBookingSuccess,
 }) {
@@ -234,16 +235,25 @@ export default function EventDetailsModal({
             </div>
 
             {isAdmin ? (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose?.();
-                  onManage?.(detail);
-                }}
-                className="rounded-xl bg-[#C82323] dark:bg-[#E03E3E] px-6 py-2.5 text-sm font-semibold text-white hover:opacity-95 transition cursor-pointer"
-              >
-                Manage in Admin Panel &rarr;
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-xl border border-[var(--border-input)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--accent)] transition cursor-pointer"
+                >
+                  Close Preview
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose?.();
+                    (onEdit || onManage)?.(detail);
+                  }}
+                  className="rounded-xl bg-[#C82323] dark:bg-[#E03E3E] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-95 transition cursor-pointer"
+                >
+                  Edit Event &rarr;
+                </button>
+              </div>
             ) : bookingDisabled ? (
               <button
                 type="button"
