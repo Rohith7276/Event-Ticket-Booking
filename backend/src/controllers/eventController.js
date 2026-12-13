@@ -79,13 +79,31 @@ const listQuerySchema = paginationQuerySchema.extend({
   includePast: z.enum(["true", "false"]).optional(),
 });
 
+function optionalDateQuery(label) {
+  return z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z
+      .string()
+      .trim()
+      .refine((v) => !Number.isNaN(new Date(v).getTime()), {
+        message: `${label} must be a valid date`,
+      })
+      .transform((v) => new Date(v).toISOString())
+      .optional()
+  );
+}
+
+function shouldIncludePast(req, includePast) {
+  return req.user?.role === "ADMIN" && includePast === "true";
+}
+
 const searchQuerySchema = paginationQuerySchema.extend({
   q: z.string().trim().optional(),
   name: z.string().trim().optional(),
   category: z.string().trim().optional(),
   venue: z.string().trim().optional(),
-  from: z.string().trim().optional(),
-  to: z.string().trim().optional(),
+  from: optionalDateQuery("From date"),
+  to: optionalDateQuery("To date"),
   minPrice: z.coerce.number().min(0).optional(),
   maxPrice: z.coerce.number().min(0).optional(),
   includePast: z.enum(["true", "false"]).optional(),
@@ -107,8 +125,7 @@ export async function getAllEvents(req, res, next) {
       listQuerySchema,
       req.query
     );
-    const allowPast =
-      req.user?.role === "ADMIN" && includePast === "true";
+    const allowPast = shouldIncludePast(req, includePast);
     const result = await listEvents({
       includePast: allowPast,
       page,
@@ -122,11 +139,15 @@ export async function getAllEvents(req, res, next) {
 
 export async function searchAllEvents(req, res, next) {
   try {
-    const { page, limit, ...filters } = parseSchema(
+    const { page, limit, includePast, ...filters } = parseSchema(
       searchQuerySchema,
       req.query
     );
-    const result = await searchEvents(filters, { page, limit });
+    const allowPast = shouldIncludePast(req, includePast);
+    const result = await searchEvents(
+      { ...filters, includePast: allowPast },
+      { page, limit }
+    );
     return res.json(result);
   } catch (err) {
     return next(err);

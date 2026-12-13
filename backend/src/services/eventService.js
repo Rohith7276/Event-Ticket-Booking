@@ -87,7 +87,7 @@ function buildSearchWhereClause(filters) {
     return `$${params.length}`;
   };
 
-  if (filters.includePast !== "true" && !filters.from) {
+  if (!filters.includePast) {
     conditions.push("date_time > NOW()");
   }
 

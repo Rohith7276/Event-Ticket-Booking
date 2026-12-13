@@ -35,6 +35,9 @@ export function errorHandler(err, _req, res, _next) {
   if (err?.code === "22P02") {
     return res.status(400).json({ error: "Invalid identifier format" });
   }
+  if (err?.code === "22007") {
+    return res.status(400).json({ error: "Invalid date or timestamp format" });
+  }
   console.error("Unhandled error:", err);
   return res.status(500).json({ error: "Internal server error" });
 }
