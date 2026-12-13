@@ -31,15 +31,20 @@ function loadStoredAuth() {
 
 function App() {
   const initial = loadStoredAuth();
+  const initialPath = getNormalizedPath();
   const [token, setToken] = useState(initial.token);
   const [user, setUser] = useState(initial.user);
-  const [currentPath, setCurrentPath] = useState(getNormalizedPath);
+  const [currentPath, setCurrentPath] = useState(initialPath);
   const [theme, setTheme] = useState(loadStoredTheme);
 
   const [events, setEvents] = useState([]);
-  const [eventsLoading, setEventsLoading] = useState(false);
+  const [eventsLoading, setEventsLoading] = useState(
+    () => Boolean(initial.token && initial.user)
+  );
   const [bookings, setBookings] = useState([]);
-  const [bookingsLoading, setBookingsLoading] = useState(false);
+  const [bookingsLoading, setBookingsLoading] = useState(
+    () => Boolean(initial.token && initial.user && initialPath === "/bookings")
+  );
   const [apiError, setApiError] = useState("");
 
   const heroRef = useRef(null);

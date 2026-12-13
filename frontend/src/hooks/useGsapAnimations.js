@@ -4,19 +4,12 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
 
-function prefersReducedMotion() {
-  return (
-    typeof window !== "undefined" &&
-    Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)
-  );
-}
-
 /**
  * Staggers hero entrance elements and floats the showcase ticket stub.
  */
 export function useHeroReveal(scopeRef, enabled) {
   useEffect(() => {
-    if (!enabled || !scopeRef.current || prefersReducedMotion()) {
+    if (!enabled || !scopeRef.current) {
       return;
     }
 
@@ -111,7 +104,7 @@ export function useScrollReveal(
   triggerKey
 ) {
   useEffect(() => {
-    if (!scopeRef.current || prefersReducedMotion()) {
+    if (!scopeRef.current) {
       return;
     }
 
@@ -221,7 +214,7 @@ export function useScrollReveal(
  */
 export function usePanelEntrance(scopeRef, triggerKey) {
   useEffect(() => {
-    if (!scopeRef.current || !triggerKey || prefersReducedMotion()) {
+    if (!scopeRef.current || !triggerKey) {
       return;
     }
 
