@@ -6,6 +6,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import App from "./App.jsx";
 import EventsDashboard from "./components/EventsDashboard.jsx";
+import HomePage from "./components/HomePage.jsx";
 import { buildApiUrl, getDefaultApiBaseUrl } from "./api/client.js";
 import {
   formatCurrency,
@@ -884,5 +885,34 @@ describe("Ticket Booking System Frontend", () => {
     expect(
       screen.getByRole("heading", { name: "Midnight Comedy Gala" })
     ).toBeInTheDocument();
+  });
+
+  it("defines warm obsidian dark mode tokens, crimson radial hero glow, and sans-serif Home sub-headline", () => {
+    const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+
+    expect(css).toMatch(/--bg-canvas:\s*#0F0E0D/i);
+    expect(css).toMatch(/--bg-surface:\s*#181715/i);
+    expect(css).toMatch(/--bg-elevated:\s*#22201D/i);
+    expect(css).toMatch(/--text-primary:\s*#F4F1EA/i);
+    expect(css).toMatch(/--text-secondary:\s*#A8A29A/i);
+    expect(css).toMatch(/--text-muted:\s*#757069/i);
+    expect(css).toMatch(/--brand-primary:\s*#E03E3E/i);
+    expect(css).toMatch(/--status-green:\s*#22A05B/i);
+    expect(css).toMatch(/--border-accent:\s*rgba\(224,\s*62,\s*62,\s*0\.45\)/i);
+    expect(css).toMatch(/--bg-nav:\s*rgba\(15,\s*14,\s*13,\s*0\.85\)/i);
+    expect(css).toMatch(/\[data-theme="dark"\]\s+\.editorial-dot-bg\s*\{[^}]*radial-gradient\(circle at 75% 30%,\s*rgba\(224,\s*62,\s*62,\s*0\.08\)/s);
+
+    render(
+      <HomePage
+        events={[sampleEvents[0]]}
+        loading={false}
+        token="jwt-token-user"
+        onNavigate={vi.fn()}
+        onBookingSuccess={vi.fn()}
+      />
+    );
+
+    const subHeadline = screen.getByText(/instant seat locking, zero double-bookings/i);
+    expect(subHeadline).not.toHaveClass("font-instrument-serif");
   });
 });
