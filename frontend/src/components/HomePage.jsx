@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useScrollReveal } from "../hooks/useGsapAnimations.js";
 import { useTicketBooking } from "../hooks/useTicketBooking.js";
 import {
@@ -8,6 +8,7 @@ import {
   isEventStarted,
 } from "../utils/format.js";
 import EventCard from "./EventCard.jsx";
+import EventDetailsModal from "./EventDetailsModal.jsx";
 
 export default function HomePage({
   events,
@@ -17,6 +18,7 @@ export default function HomePage({
   onBookingSuccess,
 }) {
   const featuredGridRef = useRef(null);
+  const [selectedEvent, setSelectedEvent] = useState(null);
   const {
     ticketCounts,
     setTicketCount,
@@ -208,11 +210,23 @@ export default function HomePage({
                 onCountChange={(nextCount) => setTicketCount(event.id, nextCount)}
                 isBooking={bookingEventId === event.id}
                 onBook={() => handleBook(event.id)}
+                onSelect={setSelectedEvent}
               />
             ))}
           </div>
         )}
       </div>
+
+      {selectedEvent && (
+        <EventDetailsModal
+          key={selectedEvent.id}
+          event={selectedEvent}
+          token={token}
+          initialTicketCount={ticketCounts[selectedEvent.id] ?? 1}
+          onClose={() => setSelectedEvent(null)}
+          onBookingSuccess={onBookingSuccess}
+        />
+      )}
     </section>
   );
 }

@@ -9,6 +9,7 @@ export default function EventCard({
   ticketCount,
   onCountChange,
   onBook,
+  onSelect,
   isBooking,
 }) {
   const soldOut = event.seats_available <= 0;
@@ -17,7 +18,12 @@ export default function EventCard({
 
   return (
     <div className="ticket-slot h-full">
-      <article className="event-card surface-card relative flex h-full flex-col justify-between p-5 hover:shadow-lg hover:border-[var(--accent)] transition-[box-shadow,border-color] duration-200 space-y-4 overflow-hidden">
+      <article
+        onClick={() => onSelect?.(event)}
+        className={`event-card surface-card relative flex h-full flex-col justify-between p-5 hover:shadow-lg hover:border-[var(--accent)] transition-[box-shadow,border-color] duration-200 space-y-4 overflow-hidden ${
+          onSelect ? "cursor-pointer" : ""
+        }`}
+      >
         <div className="absolute inset-x-0 top-0 h-1 bg-[var(--accent)]" />
 
         <div className="space-y-2 pt-1">
@@ -67,12 +73,16 @@ export default function EventCard({
             <button
               type="button"
               disabled
+              onClick={(e) => e.stopPropagation()}
               className="w-full rounded-lg bg-[var(--bg-disabled)] px-3 py-2.5 text-sm font-semibold text-[var(--text-muted)] cursor-not-allowed"
             >
               {hasStarted ? "Started" : "Sold Out"}
             </button>
           ) : (
-            <div className="flex items-center gap-2">
+            <div
+              className="flex items-center gap-2"
+              onClick={(e) => e.stopPropagation()}
+            >
               <input
                 type="number"
                 min={1}

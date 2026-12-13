@@ -11,7 +11,30 @@ const initialEventForm = {
   date_time: "",
   ticket_price: "",
   seats_available: "",
+  description: "",
+  image_url: "",
+  organizer: "",
+  duration_minutes: "",
 };
+
+function buildEventPayload(form) {
+  return {
+    event_code: form.event_code,
+    name: form.name,
+    venue: form.venue,
+    category: form.category,
+    date_time: new Date(form.date_time).toISOString(),
+    ticket_price: Number(form.ticket_price),
+    seats_available: Number(form.seats_available),
+    description: form.description ?? "",
+    image_url: form.image_url?.trim() ? form.image_url.trim() : null,
+    organizer: form.organizer?.trim() || undefined,
+    duration_minutes:
+      form.duration_minutes === "" || form.duration_minutes === null
+        ? undefined
+        : Number(form.duration_minutes),
+  };
+}
 
 function toDatetimeLocalValue(isoString) {
   if (!isoString) return "";
@@ -44,12 +67,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
       await apiRequest("/api/events", {
         method: "POST",
         token,
-        body: {
-          ...eventForm,
-          date_time: new Date(eventForm.date_time).toISOString(),
-          ticket_price: Number(eventForm.ticket_price),
-          seats_available: Number(eventForm.seats_available),
-        },
+        body: buildEventPayload(eventForm),
       });
       setEventForm(initialEventForm);
       setFeedback("Event created successfully.");
@@ -69,6 +87,13 @@ export default function AdminPanel({ events, token, onRefresh }) {
       date_time: toDatetimeLocalValue(ev.date_time),
       ticket_price: String(ev.ticket_price),
       seats_available: String(ev.seats_available),
+      description: ev.description || "",
+      image_url: ev.image_url || "",
+      organizer: ev.organizer || "",
+      duration_minutes:
+        ev.duration_minutes !== undefined && ev.duration_minutes !== null
+          ? String(ev.duration_minutes)
+          : "",
     });
     setFeedback("");
     setError("");
@@ -82,15 +107,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
       await apiRequest(`/api/events/${editingId}`, {
         method: "PUT",
         token,
-        body: {
-          event_code: editForm.event_code,
-          name: editForm.name,
-          venue: editForm.venue,
-          category: editForm.category,
-          date_time: new Date(editForm.date_time).toISOString(),
-          ticket_price: Number(editForm.ticket_price),
-          seats_available: Number(editForm.seats_available),
-        },
+        body: buildEventPayload(editForm),
       });
       setEditingId(null);
       setFeedback("Event updated successfully.");
@@ -229,6 +246,43 @@ export default function AdminPanel({ events, token, onRefresh }) {
               value={eventForm.seats_available}
               onChange={(e) =>
                 setEventForm((f) => ({ ...f, seats_available: e.target.value }))
+              }
+              className="theme-input rounded-xl px-3 py-2 text-sm"
+            />
+            <input
+              type="number"
+              min={1}
+              placeholder="Duration (minutes)"
+              value={eventForm.duration_minutes}
+              onChange={(e) =>
+                setEventForm((f) => ({ ...f, duration_minutes: e.target.value }))
+              }
+              className="theme-input rounded-xl px-3 py-2 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Organizer (optional)"
+              value={eventForm.organizer}
+              onChange={(e) =>
+                setEventForm((f) => ({ ...f, organizer: e.target.value }))
+              }
+              className="theme-input rounded-xl px-3 py-2 text-sm"
+            />
+            <input
+              type="text"
+              placeholder="Banner Image URL (optional)"
+              value={eventForm.image_url}
+              onChange={(e) =>
+                setEventForm((f) => ({ ...f, image_url: e.target.value }))
+              }
+              className="theme-input rounded-xl px-3 py-2 text-sm"
+            />
+            <textarea
+              rows={2}
+              placeholder="Event Description (optional)"
+              value={eventForm.description}
+              onChange={(e) =>
+                setEventForm((f) => ({ ...f, description: e.target.value }))
               }
               className="theme-input rounded-xl px-3 py-2 text-sm sm:col-span-2"
             />
@@ -421,6 +475,87 @@ export default function AdminPanel({ events, token, onRefresh }) {
                   setEditForm((f) => ({
                     ...f,
                     seats_available: e.target.value,
+                  }))
+                }
+                className="theme-input w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="edit-event-duration"
+                className="block text-xs text-[var(--text-secondary)] mb-1"
+              >
+                Edit Duration (minutes)
+              </label>
+              <input
+                id="edit-event-duration"
+                type="number"
+                min={1}
+                value={editForm.duration_minutes}
+                onChange={(e) =>
+                  setEditForm((f) => ({
+                    ...f,
+                    duration_minutes: e.target.value,
+                  }))
+                }
+                className="theme-input w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="edit-event-organizer"
+                className="block text-xs text-[var(--text-secondary)] mb-1"
+              >
+                Edit Organizer
+              </label>
+              <input
+                id="edit-event-organizer"
+                type="text"
+                value={editForm.organizer}
+                onChange={(e) =>
+                  setEditForm((f) => ({
+                    ...f,
+                    organizer: e.target.value,
+                  }))
+                }
+                className="theme-input w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="sm:col-span-2 lg:col-span-3">
+              <label
+                htmlFor="edit-event-image"
+                className="block text-xs text-[var(--text-secondary)] mb-1"
+              >
+                Edit Banner Image URL
+              </label>
+              <input
+                id="edit-event-image"
+                type="text"
+                value={editForm.image_url}
+                onChange={(e) =>
+                  setEditForm((f) => ({
+                    ...f,
+                    image_url: e.target.value,
+                  }))
+                }
+                className="theme-input w-full rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="sm:col-span-2 lg:col-span-3">
+              <label
+                htmlFor="edit-event-description"
+                className="block text-xs text-[var(--text-secondary)] mb-1"
+              >
+                Edit Description
+              </label>
+              <textarea
+                id="edit-event-description"
+                rows={2}
+                value={editForm.description}
+                onChange={(e) =>
+                  setEditForm((f) => ({
+                    ...f,
+                    description: e.target.value,
                   }))
                 }
                 className="theme-input w-full rounded-xl px-3 py-2 text-sm"

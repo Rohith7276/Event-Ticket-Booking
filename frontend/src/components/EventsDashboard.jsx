@@ -3,6 +3,7 @@ import { usePanelEntrance, useScrollReveal } from "../hooks/useGsapAnimations.js
 import { useTicketBooking } from "../hooks/useTicketBooking.js";
 import { isEventStarted } from "../utils/format.js";
 import EventCard from "./EventCard.jsx";
+import EventDetailsModal from "./EventDetailsModal.jsx";
 
 const QUICK_CATEGORIES = ["All", "Concert", "Conference", "Sports", "Theatre"];
 
@@ -22,6 +23,7 @@ export default function EventsDashboard({
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState(null);
 
   const {
     ticketCounts,
@@ -401,9 +403,21 @@ export default function EventsDashboard({
               onCountChange={(nextCount) => setTicketCount(event.id, nextCount)}
               isBooking={bookingEventId === event.id}
               onBook={() => handleBook(event.id)}
+              onSelect={setSelectedEvent}
             />
           ))}
         </div>
+      )}
+
+      {selectedEvent && (
+        <EventDetailsModal
+          key={selectedEvent.id}
+          event={selectedEvent}
+          token={token}
+          initialTicketCount={ticketCounts[selectedEvent.id] ?? 1}
+          onClose={() => setSelectedEvent(null)}
+          onBookingSuccess={onBookingSuccess}
+        />
       )}
     </section>
   );
