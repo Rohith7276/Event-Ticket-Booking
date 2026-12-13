@@ -148,8 +148,7 @@ export default function EventCard({
       {showcaseOpen && (
         <div
           ref={stubRef}
-          onClick={() => onSelect?.(event)}
-          className="ticket-showcase-stub absolute inset-x-1.5 bottom-0 z-0 cursor-pointer rounded-b-[20px] rounded-t-xl border border-[var(--border-accent-soft)] bg-[var(--bg-surface-elevated)] px-4 pb-3 pt-7 shadow-2xl"
+          className="ticket-showcase-stub absolute inset-x-1.5 bottom-0 z-0 rounded-b-[20px] rounded-t-xl border border-[var(--border-accent-soft)] bg-[var(--bg-surface-elevated)] px-4 pb-3 pt-7 shadow-2xl"
         >
           <div className="flex items-center justify-between gap-2 border-t border-dashed border-[var(--border-dashed)] pt-2">
             <span className="rounded-full bg-[var(--bg-danger-soft)] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[var(--accent)]">
@@ -164,9 +163,13 @@ export default function EventCard({
               {event.description?.trim() ||
                 `${event.category} live at ${event.venue}`}
             </span>
-            <span className="shrink-0 font-bold text-[var(--accent)]">
+            <button
+              type="button"
+              onClick={() => onSelect?.(event)}
+              className="shrink-0 rounded-full px-2 py-0.5 font-bold text-[var(--accent)] hover:bg-[var(--bg-danger-soft)] transition cursor-pointer"
+            >
               Details &rarr;
-            </span>
+            </button>
           </div>
         </div>
       )}
@@ -174,11 +177,8 @@ export default function EventCard({
       <div className="event-card relative z-10 h-full">
         <article
           ref={tiltRef}
-          onClick={() => onSelect?.(event)}
           style={{ transformStyle: "preserve-3d" }}
-          className={`ticket-tilt-layer surface-card relative flex h-full flex-col justify-between p-5 hover:shadow-xl hover:border-[var(--accent)] transition-[box-shadow,border-color] duration-200 space-y-4 overflow-hidden ${
-            onSelect ? "cursor-pointer" : ""
-          }`}
+          className="ticket-tilt-layer surface-card relative flex h-full flex-col justify-between p-5 hover:shadow-xl hover:border-[var(--accent)] transition-[box-shadow,border-color] duration-200 space-y-4 overflow-hidden"
         >
           <div className="absolute inset-x-0 top-0 h-1 bg-[var(--accent)]" />
 
@@ -233,16 +233,12 @@ export default function EventCard({
               <button
                 type="button"
                 disabled
-                onClick={(e) => e.stopPropagation()}
                 className="w-full rounded-lg bg-[var(--bg-disabled)] px-3 py-2.5 text-sm font-semibold text-[var(--text-muted)] cursor-not-allowed"
               >
                 {hasStarted ? "Started" : "Sold Out"}
               </button>
             ) : (
-              <div
-                className="flex items-center gap-2"
-                onClick={(e) => e.stopPropagation()}
-              >
+              <div className="flex items-center gap-2">
                 <input
                   type="number"
                   min={1}
