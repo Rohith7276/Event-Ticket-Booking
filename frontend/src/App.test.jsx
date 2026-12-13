@@ -1170,11 +1170,10 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.click(screen.getByRole("button", { name: /hide password/i }));
     expect(passwordInput).toHaveAttribute("type", "password");
 
-    fireEvent.click(screen.getByRole("button", { name: /fill demo user/i }));
-    expect(screen.getByLabelText(/^email$/i)).toHaveValue(
-      "user@ticketbooking.demo"
-    );
-    expect(passwordInput).toHaveValue("UserPass123!");
+    expect(
+      screen.queryByRole("button", { name: /fill demo user/i })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/testing right away/i)).not.toBeInTheDocument();
 
     fromToSpy.mockClear();
     fireEvent.click(screen.getByRole("tab", { name: /^create account$/i }));
@@ -1182,6 +1181,9 @@ describe("Ticket Booking System Frontend", () => {
     expect(
       await screen.findByRole("heading", { name: /create account/i })
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /fill demo user/i })
+    ).not.toBeInTheDocument();
     expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /^create account/i })
