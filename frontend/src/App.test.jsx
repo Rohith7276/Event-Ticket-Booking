@@ -757,4 +757,26 @@ describe("Ticket Booking System Frontend", () => {
     expect(css).toMatch(/::-webkit-scrollbar-thumb\s*\{[^}]*border-radius:\s*[234]px/s);
     expect(css).toMatch(/::-webkit-scrollbar-button[^{]*\{[^}]*display:\s*none/s);
   });
+
+  it("loads and applies Anton and Instrument Serif fonts across hero sections", () => {
+    const html = readFileSync(path.resolve(process.cwd(), "index.html"), "utf8");
+    const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+
+    expect(html).toContain("family=Anton");
+    expect(html).toContain("Instrument+Serif");
+    expect(css).toMatch(/\.font-anton\s*\{[^}]*Anton/s);
+    expect(css).toMatch(/\.font-instrument-serif\s*\{[^}]*Instrument Serif/s);
+    expect(css).toMatch(/\.ad-heading\s*\{[^}]*Anton/s);
+    expect(css).toMatch(/\.ad-price\s*\{[^}]*Instrument Serif/s);
+
+    vi.stubGlobal("fetch", vi.fn(() => mockJsonResponse({ events: [] })));
+    render(<App />);
+
+    const heroHeadline = screen.getByRole("heading", {
+      name: /discover concerts, conferences, sports, and live theatre/i,
+    });
+    const heroSubtitle = screen.getByText(/sign in or create an account to browse live upcoming events/i);
+    expect(heroHeadline).toHaveClass("font-anton");
+    expect(heroSubtitle).toHaveClass("font-instrument-serif");
+  });
 });
