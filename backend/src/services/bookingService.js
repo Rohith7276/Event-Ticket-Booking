@@ -19,20 +19,28 @@ async function withTransaction(fn) {
   }
 }
 
+async function lockEventForUpdate(client, eventId) {
+  const eventRes = await client.query(
+    "SELECT id, date_time, ticket_price, seats_available FROM events WHERE id = $1 FOR UPDATE",
+    [eventId]
+  );
+  if (eventRes.rows.length === 0) {
+    throw new AppError("Event not found", 404);
+  }
+  return eventRes.rows[0];
+}
+
+function assertEventNotStarted(dateTime, message) {
+  if (new Date(dateTime) <= new Date()) {
+    throw new AppError(message, 400);
+  }
+}
+
 export async function bookTickets({ userId, eventId, tickets }) {
   return withTransaction(async (client) => {
-    const eventRes = await client.query(
-      "SELECT id, date_time, ticket_price, seats_available FROM events WHERE id = $1 FOR UPDATE",
-      [eventId]
-    );
-    if (eventRes.rows.length === 0) {
-      throw new AppError("Event not found", 404);
-    }
+    const event = await lockEventForUpdate(client, eventId);
+    assertEventNotStarted(event.date_time, "Cannot book tickets for a past event");
 
-    const event = eventRes.rows[0];
-    if (new Date(event.date_time) <= new Date()) {
-      throw new AppError("Cannot book tickets for a past event", 400);
-    }
     if (event.seats_available < tickets) {
       throw new AppError("Not enough seats available", 409);
     }
@@ -57,13 +65,7 @@ export async function bookTickets({ userId, eventId, tickets }) {
 
 export async function addSeatsToEvent({ eventId, seats }) {
   return withTransaction(async (client) => {
-    const eventRes = await client.query(
-      "SELECT id FROM events WHERE id = $1 FOR UPDATE",
-      [eventId]
-    );
-    if (eventRes.rows.length === 0) {
-      throw new AppError("Event not found", 404);
-    }
+    await lockEventForUpdate(client, eventId);
 
     const updated = await client.query(
       "UPDATE events SET seats_available = seats_available + $1 WHERE id = $2 RETURNING *",
@@ -110,19 +112,11 @@ export async function cancelUserBooking({ bookingId, userId }) {
       throw new AppError("Booking is already cancelled", 400);
     }
 
-    const eventRes = await client.query(
-      "SELECT id, date_time FROM events WHERE id = $1 FOR UPDATE",
-      [booking.event_id]
+    const event = await lockEventForUpdate(client, booking.event_id);
+    assertEventNotStarted(
+      event.date_time,
+      "Cannot cancel booking after the event has started"
     );
-    if (
-      eventRes.rows.length > 0 &&
-      new Date(eventRes.rows[0].date_time) <= new Date()
-    ) {
-      throw new AppError(
-        "Cannot cancel booking after the event has started",
-        400
-      );
-    }
 
     const updatedBooking = await client.query(
       "UPDATE bookings SET status = 'CANCELLED' WHERE id = $1 RETURNING *",
