@@ -9,8 +9,9 @@ import HomePage from "./components/HomePage.jsx";
 import EventsDashboard from "./components/EventsDashboard.jsx";
 import MyBookings from "./components/MyBookings.jsx";
 import AdminPanel from "./components/AdminPanel.jsx";
+import ProfilePage from "./components/ProfilePage.jsx";
 
-const VALID_ROUTES = new Set(["/", "/events", "/bookings", "/admin"]);
+const VALID_ROUTES = new Set(["/", "/events", "/bookings", "/admin", "/profile"]);
 
 function getNormalizedPath() {
   if (typeof window === "undefined") return "/";
@@ -43,7 +44,12 @@ function App() {
   );
   const [bookings, setBookings] = useState([]);
   const [bookingsLoading, setBookingsLoading] = useState(
-    () => Boolean(initial.token && initial.user && initialPath === "/bookings")
+    () =>
+      Boolean(
+        initial.token &&
+          initial.user &&
+          (initialPath === "/bookings" || initialPath === "/profile")
+      )
   );
   const [apiError, setApiError] = useState("");
 
@@ -77,7 +83,7 @@ function App() {
       if (target === "/events" || target === "/" || target === "/admin") {
         setEventsLoading(true);
       }
-      if (target === "/bookings") {
+      if (target === "/bookings" || target === "/profile") {
         setBookingsLoading(true);
       }
       if (typeof window !== "undefined") {
@@ -195,7 +201,7 @@ function App() {
   }, [token, currentPath, user?.role]);
 
   useEffect(() => {
-    if (currentPath !== "/bookings" || !token) {
+    if ((currentPath !== "/bookings" && currentPath !== "/profile") || !token) {
       return;
     }
     let cancelled = false;
@@ -240,6 +246,15 @@ function App() {
     localStorage.removeItem("tb_token");
     localStorage.removeItem("tb_user");
   };
+
+  const handleUserLoaded = useCallback((freshUser) => {
+    setUser(freshUser);
+    try {
+      localStorage.setItem("tb_user", JSON.stringify(freshUser));
+    } catch {
+      // Ignore storage errors cleanly.
+    }
+  }, []);
 
   const activeRoute =
     currentPath === "/admin" && user?.role !== "ADMIN" ? "/" : currentPath;
@@ -359,6 +374,20 @@ function App() {
                   fetchBookings(token);
                   fetchEvents(token, false);
                 }}
+              />
+            )}
+
+            {activeRoute === "/profile" && (
+              <ProfilePage
+                user={user}
+                token={token}
+                bookings={bookings}
+                bookingsLoading={bookingsLoading}
+                theme={theme}
+                onThemeChange={handleThemeChange}
+                onNavigate={navigate}
+                onLogout={handleLogout}
+                onUserLoaded={handleUserLoaded}
               />
             )}
 

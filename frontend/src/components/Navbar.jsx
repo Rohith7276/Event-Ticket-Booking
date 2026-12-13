@@ -203,14 +203,23 @@ export default function Navbar({
 
           {user && (
             <>
-              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-pill)] px-2.5 py-1">
+              <button
+                type="button"
+                onClick={() => onNavigate("/profile")}
+                aria-label={`Profile (${user.name})`}
+                className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 transition cursor-pointer ${
+                  currentPath === "/profile"
+                    ? "border-[var(--brand-primary)] bg-[var(--brand-tint)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-pill)] hover:border-[var(--brand-primary)]"
+                }`}
+              >
                 <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--bg-danger-soft)] text-xs font-extrabold text-[var(--accent)]">
                   {initial}
                 </span>
                 <span className="text-xs font-semibold text-[var(--text-primary)]">
                   {user.name}
                 </span>
-              </div>
+              </button>
               <button
                 type="button"
                 onClick={onLogout}
