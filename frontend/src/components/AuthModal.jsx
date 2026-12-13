@@ -41,21 +41,21 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
   const card = (
     <div className="surface-card w-full max-w-md p-6 space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-[#1E1E1E]">
+        <h2 className="text-xl font-bold text-[var(--text-primary)]">
           {mode === "login" ? "Sign In" : "Create Account"}
         </h2>
         {!inline && onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="text-[#5C5B57] hover:text-[#1E1E1E] text-sm cursor-pointer"
+            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-sm cursor-pointer"
           >
             Close
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F8F7F2] p-1 border border-[#1E1E1E]/10">
+      <div className="grid grid-cols-2 gap-2 rounded-xl bg-[var(--bg-subtle)] p-1 border border-[var(--border-subtle)]">
         <button
           type="button"
           onClick={() => {
@@ -64,8 +64,8 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
           }}
           className={`rounded-lg py-1.5 text-sm font-semibold transition cursor-pointer ${
             mode === "login"
-              ? "bg-[#C82323] text-[#F8F7F2] shadow-xs"
-              : "text-[#5C5B57] hover:text-[#1E1E1E]"
+              ? "bg-[var(--accent)] text-[var(--accent-text)] shadow-xs"
+              : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           }`}
         >
           Login Tab
@@ -78,8 +78,8 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
           }}
           className={`rounded-lg py-1.5 text-sm font-semibold transition cursor-pointer ${
             mode === "register"
-              ? "bg-[#C82323] text-[#F8F7F2] shadow-xs"
-              : "text-[#5C5B57] hover:text-[#1E1E1E]"
+              ? "bg-[var(--accent)] text-[var(--accent-text)] shadow-xs"
+              : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           }`}
         >
           Register Tab
@@ -91,7 +91,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
           <div>
             <label
               htmlFor="auth-name"
-              className="block text-xs font-semibold text-[#5C5B57] mb-1"
+              className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
             >
               Full Name
             </label>
@@ -101,7 +101,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-xl border border-[#1E1E1E]/15 bg-white px-3 py-2 text-sm text-[#1E1E1E] placeholder:text-[#787670] focus:border-[#C82323] focus:outline-none"
+              className="theme-input w-full rounded-xl px-3 py-2 text-sm"
               placeholder="Jane Doe"
             />
           </div>
@@ -110,7 +110,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
         <div>
           <label
             htmlFor="auth-email"
-            className="block text-xs font-semibold text-[#5C5B57] mb-1"
+            className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
           >
             Email
           </label>
@@ -120,7 +120,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-xl border border-[#1E1E1E]/15 bg-white px-3 py-2 text-sm text-[#1E1E1E] placeholder:text-[#787670] focus:border-[#C82323] focus:outline-none"
+            className="theme-input w-full rounded-xl px-3 py-2 text-sm"
             placeholder="you@example.com"
           />
         </div>
@@ -128,7 +128,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
         <div>
           <label
             htmlFor="auth-password"
-            className="block text-xs font-semibold text-[#5C5B57] mb-1"
+            className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
           >
             Password
           </label>
@@ -139,13 +139,13 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
             minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-xl border border-[#1E1E1E]/15 bg-white px-3 py-2 text-sm text-[#1E1E1E] placeholder:text-[#787670] focus:border-[#C82323] focus:outline-none"
+            className="theme-input w-full rounded-xl px-3 py-2 text-sm"
             placeholder="At least 6 characters"
           />
         </div>
 
         {error && (
-          <p className="rounded-xl border border-[#C82323]/30 bg-[#C82323]/10 px-3 py-2 text-xs text-[#a91c1c]">
+          <p className="rounded-xl border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-3 py-2 text-xs text-[var(--text-danger)]">
             {error}
           </p>
         )}
@@ -153,7 +153,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-xl bg-[#C82323] px-4 py-2.5 text-sm font-semibold text-[#F8F7F2] hover:bg-[#a91c1c] disabled:opacity-50 transition cursor-pointer"
+          className="w-full rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] disabled:opacity-50 transition cursor-pointer"
         >
           {submitting
             ? "Please wait..."
@@ -170,7 +170,7 @@ export default function AuthModal({ onClose, onAuthenticated, inline = false }) 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1E1E]/40 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop)] backdrop-blur-sm p-4">
       {card}
     </div>
   );

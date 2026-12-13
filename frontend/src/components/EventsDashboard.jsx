@@ -105,17 +105,17 @@ export default function EventsDashboard({
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1E1E1E]">
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
           Browse Events
         </h2>
 
         <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1E1E1E]/10 bg-white px-3 py-1.5 text-[#1E1E1E]">
-            <span className="h-2 w-2 rounded-full bg-[#C82323]" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[var(--text-primary)]">
+            <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
             {upcomingCount} Upcoming Events
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1B7A43]/25 bg-[#1B7A43]/10 px-3 py-1.5 text-[#1B7A43]">
-            <span className="h-2 w-2 rounded-full bg-[#1B7A43]" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-success)] bg-[var(--bg-success-soft)] px-3 py-1.5 text-[var(--text-success)]">
+            <span className="h-2 w-2 rounded-full bg-[var(--text-success)]" />
             {totalOpenSeats.toLocaleString("en-IN")} Open Seats
           </span>
         </div>
@@ -136,8 +136,8 @@ export default function EventsDashboard({
                 onClick={() => handleQuickCategory(pill)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
                   isActive
-                    ? "bg-[#C82323] text-[#F8F7F2] shadow-xs"
-                    : "bg-white/75 text-[#5C5B57] border border-[#1E1E1E]/10 hover:border-[#C82323] hover:text-[#C82323]"
+                    ? "bg-[var(--accent)] text-[var(--accent-text)] shadow-xs"
+                    : "bg-[var(--bg-pill)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
                 }`}
               >
                 {pill}
@@ -155,12 +155,12 @@ export default function EventsDashboard({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search events by name, code, or venue..."
-            className="flex-1 rounded-xl border border-[#1E1E1E]/15 bg-[#F8F7F2] px-3.5 py-2.5 text-sm text-[#1E1E1E] placeholder:text-[#787670] focus:border-[#C82323] focus:bg-white focus:outline-none"
+            className="theme-input flex-1 rounded-xl px-3.5 py-2.5 text-sm"
           />
           <div className="flex flex-wrap gap-2">
             <button
               type="submit"
-              className="rounded-xl bg-[#C82323] px-5 py-2.5 text-sm font-semibold text-[#F8F7F2] hover:bg-[#a91c1c] transition cursor-pointer"
+              className="rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] transition cursor-pointer"
             >
               Search
             </button>
@@ -169,8 +169,8 @@ export default function EventsDashboard({
               onClick={() => setShowFilters(true)}
               className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition cursor-pointer ${
                 activeAdvancedFilterCount > 0
-                  ? "border-[#C82323] bg-[#C82323]/10 text-[#C82323]"
-                  : "border-[#1E1E1E]/15 bg-white text-[#1E1E1E] hover:border-[#C82323] hover:text-[#C82323]"
+                  ? "border-[var(--accent)] bg-[var(--bg-danger-soft)] text-[var(--accent)]"
+                  : "border-[var(--border-input)] bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
               }`}
             >
               <svg
@@ -187,7 +187,7 @@ export default function EventsDashboard({
               </svg>
               Filters
               {activeAdvancedFilterCount > 0 && (
-                <span className="rounded-full bg-[#C82323] px-1.5 py-0.5 text-[11px] leading-none text-[#F8F7F2]">
+                <span className="rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[11px] leading-none text-[var(--accent-text)]">
                   {activeAdvancedFilterCount}
                 </span>
               )}
@@ -196,7 +196,7 @@ export default function EventsDashboard({
               <button
                 type="button"
                 onClick={handleClear}
-                className="rounded-xl border border-[#1E1E1E]/15 bg-white px-3.5 py-2.5 text-sm font-medium text-[#5C5B57] hover:text-[#1E1E1E] transition cursor-pointer"
+                className="rounded-xl border border-[var(--border-input)] bg-[var(--bg-surface-elevated)] px-3.5 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
               >
                 Reset
               </button>
@@ -210,28 +210,28 @@ export default function EventsDashboard({
           role="dialog"
           aria-modal="true"
           aria-labelledby="filter-events-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1E1E1E]/40 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--backdrop)] backdrop-blur-xs p-4"
         >
           <div
             ref={filterModalRef}
-            className="w-full max-w-lg rounded-[22px] border border-[#1E1E1E]/10 bg-white p-6 shadow-2xl space-y-5"
+            className="w-full max-w-lg rounded-[22px] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-6 shadow-2xl space-y-5"
           >
-            <div className="flex items-center justify-between border-b border-[#1E1E1E]/10 pb-3">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
               <div>
                 <h3
                   id="filter-events-title"
-                  className="text-lg font-bold text-[#1E1E1E]"
+                  className="text-lg font-bold text-[var(--text-primary)]"
                 >
                   Filter Events
                 </h3>
-                <p className="text-xs text-[#5C5B57]">
+                <p className="text-xs text-[var(--text-secondary)]">
                   Narrow results by category, venue, date window, or ticket price
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowFilters(false)}
-                className="rounded-lg px-2.5 py-1 text-xs font-semibold text-[#5C5B57] hover:bg-white hover:text-[#1E1E1E] cursor-pointer"
+                className="rounded-lg px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] cursor-pointer"
               >
                 Close
               </button>
@@ -242,7 +242,7 @@ export default function EventsDashboard({
                 <div>
                   <label
                     htmlFor="filter-category"
-                    className="block text-xs font-semibold text-[#5C5B57] mb-1"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
                   >
                     Category
                   </label>
@@ -252,13 +252,13 @@ export default function EventsDashboard({
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                     placeholder="Category (e.g. Concert, Conference)"
-                    className="w-full rounded-lg border border-[#1E1E1E]/15 bg-white px-3 py-2 text-sm text-[#1E1E1E] placeholder:text-[#787670] focus:border-[#C82323] focus:outline-none"
+                    className="theme-input w-full rounded-lg px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="filter-venue"
-                    className="block text-xs font-semibold text-[#5C5B57] mb-1"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
                   >
                     Venue
                   </label>
@@ -268,13 +268,13 @@ export default function EventsDashboard({
                     value={venue}
                     onChange={(e) => setVenue(e.target.value)}
                     placeholder="Venue"
-                    className="w-full rounded-lg border border-[#1E1E1E]/15 bg-white px-3 py-2 text-sm text-[#1E1E1E] placeholder:text-[#787670] focus:border-[#C82323] focus:outline-none"
+                    className="theme-input w-full rounded-lg px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="filter-from-date"
-                    className="block text-xs font-semibold text-[#5C5B57] mb-1"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
                   >
                     From Date
                   </label>
@@ -284,13 +284,13 @@ export default function EventsDashboard({
                     aria-label="From date"
                     value={fromDate}
                     onChange={(e) => setFromDate(e.target.value)}
-                    className="w-full rounded-lg border border-[#1E1E1E]/15 bg-white px-3 py-2 text-sm text-[#1E1E1E] focus:border-[#C82323] focus:outline-none"
+                    className="theme-input w-full rounded-lg px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="filter-to-date"
-                    className="block text-xs font-semibold text-[#5C5B57] mb-1"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
                   >
                     To Date
                   </label>
@@ -300,13 +300,13 @@ export default function EventsDashboard({
                     aria-label="To date"
                     value={toDate}
                     onChange={(e) => setToDate(e.target.value)}
-                    className="w-full rounded-lg border border-[#1E1E1E]/15 bg-white px-3 py-2 text-sm text-[#1E1E1E] focus:border-[#C82323] focus:outline-none"
+                    className="theme-input w-full rounded-lg px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="filter-min-price"
-                    className="block text-xs font-semibold text-[#5C5B57] mb-1"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
                   >
                     Min Price (₹)
                   </label>
@@ -318,13 +318,13 @@ export default function EventsDashboard({
                     value={minPrice}
                     onChange={(e) => setMinPrice(e.target.value)}
                     placeholder="Min Price (₹)"
-                    className="w-full rounded-lg border border-[#1E1E1E]/15 bg-white px-3 py-2 text-sm text-[#1E1E1E] placeholder:text-[#787670] focus:border-[#C82323] focus:outline-none"
+                    className="theme-input w-full rounded-lg px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="filter-max-price"
-                    className="block text-xs font-semibold text-[#5C5B57] mb-1"
+                    className="block text-xs font-semibold text-[var(--text-secondary)] mb-1"
                   >
                     Max Price (₹)
                   </label>
@@ -336,16 +336,16 @@ export default function EventsDashboard({
                     value={maxPrice}
                     onChange={(e) => setMaxPrice(e.target.value)}
                     placeholder="Max Price (₹)"
-                    className="w-full rounded-lg border border-[#1E1E1E]/15 bg-white px-3 py-2 text-sm text-[#1E1E1E] placeholder:text-[#787670] focus:border-[#C82323] focus:outline-none"
+                    className="theme-input w-full rounded-lg px-3 py-2 text-sm"
                   />
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#1E1E1E]/10">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)]">
                 <button
                   type="button"
                   onClick={handleClear}
-                  className="rounded-lg border border-[#1E1E1E]/15 bg-white px-3.5 py-2 text-sm font-medium text-[#5C5B57] hover:text-[#1E1E1E] transition cursor-pointer"
+                  className="rounded-lg border border-[var(--border-input)] bg-[var(--bg-subtle)] px-3.5 py-2 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
                 >
                   Clear All
                 </button>
@@ -353,13 +353,13 @@ export default function EventsDashboard({
                   <button
                     type="button"
                     onClick={() => setShowFilters(false)}
-                    className="rounded-lg border border-[#1E1E1E]/15 px-4 py-2 text-sm font-medium text-[#5C5B57] hover:bg-white transition cursor-pointer"
+                    className="rounded-lg border border-[var(--border-input)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] transition cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="rounded-lg bg-[#C82323] px-5 py-2 text-sm font-semibold text-[#F8F7F2] hover:bg-[#a91c1c] transition cursor-pointer"
+                    className="rounded-lg bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] transition cursor-pointer"
                   >
                     Apply Filters
                   </button>
@@ -371,21 +371,21 @@ export default function EventsDashboard({
       )}
 
       {statusMessage && (
-        <div className="rounded-xl border border-[#1B7A43]/30 bg-[#1B7A43]/10 px-4 py-3 text-sm font-medium text-[#1B7A43]">
+        <div className="rounded-xl border border-[var(--border-success)] bg-[var(--bg-success-soft)] px-4 py-3 text-sm font-medium text-[var(--text-success)]">
           {statusMessage}
         </div>
       )}
 
       {errorMessage && (
-        <div className="rounded-xl border border-[#C82323]/30 bg-[#C82323]/10 px-4 py-3 text-sm font-medium text-[#a91c1c]">
+        <div className="rounded-xl border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-4 py-3 text-sm font-medium text-[var(--text-danger)]">
           {errorMessage}
         </div>
       )}
 
       {loading ? (
-        <p className="text-sm text-[#5C5B57]">Loading upcoming events...</p>
+        <p className="text-sm text-[var(--text-secondary)]">Loading upcoming events...</p>
       ) : events.length === 0 ? (
-        <div className="surface-card p-8 text-center text-sm text-[#5C5B57]">
+        <div className="surface-card p-8 text-center text-sm text-[var(--text-secondary)]">
           No matching upcoming events found.
         </div>
       ) : (

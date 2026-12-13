@@ -1,18 +1,112 @@
 @import "tailwindcss";
 
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-page: #F8F7F2;
+  --bg-nav: rgba(248, 247, 242, 0.95);
+  --bg-surface: #FFFFFF;
+  --bg-surface-elevated: #FFFFFF;
+  --bg-subtle: #F8F7F2;
+  --bg-pill: rgba(255, 255, 255, 0.78);
+  --bg-hover: rgba(30, 30, 30, 0.05);
+  --bg-disabled: rgba(30, 30, 30, 0.1);
+  --bg-neutral-badge: rgba(30, 30, 30, 0.08);
+  --bg-warning-soft: #fffbeb;
+  --text-warning: #92400e;
+  --border-warning: #fde68a;
+  --bg-danger-soft: rgba(200, 35, 35, 0.1);
+  --bg-success-soft: rgba(27, 122, 67, 0.1);
+  --text-primary: #1E1E1E;
+  --text-secondary: #5C5B57;
+  --text-muted: #787670;
+  --text-danger: #a91c1c;
+  --text-success: #1B7A43;
+  --accent: #C82323;
+  --accent-hover: #a91c1c;
+  --accent-text: #F8F7F2;
+  --btn-secondary-bg: #1E1E1E;
+  --btn-secondary-text: #F8F7F2;
+  --border-subtle: rgba(30, 30, 30, 0.08);
+  --border-card: rgba(30, 30, 30, 0.06);
+  --border-input: rgba(30, 30, 30, 0.15);
+  --border-dashed: rgba(30, 30, 30, 0.15);
+  --border-danger: rgba(200, 35, 35, 0.3);
+  --border-success: rgba(27, 122, 67, 0.25);
+  --border-accent-soft: rgba(200, 35, 35, 0.2);
+  --shadow-card: 0 6px 20px rgba(30, 30, 30, 0.05);
+  --shadow-card-hover: 0 10px 24px rgba(30, 30, 30, 0.09);
+  --backdrop: rgba(30, 30, 30, 0.4);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-page: #121110;
+  --bg-nav: rgba(18, 17, 16, 0.92);
+  --bg-surface: #1E1C1A;
+  --bg-surface-elevated: #262320;
+  --bg-subtle: #161513;
+  --bg-pill: rgba(255, 255, 255, 0.07);
+  --bg-hover: rgba(255, 255, 255, 0.08);
+  --bg-disabled: rgba(255, 255, 255, 0.09);
+  --bg-neutral-badge: rgba(255, 255, 255, 0.08);
+  --bg-warning-soft: rgba(245, 158, 11, 0.14);
+  --text-warning: #fbbf24;
+  --border-warning: rgba(245, 158, 11, 0.35);
+  --bg-danger-soft: rgba(229, 72, 77, 0.16);
+  --bg-success-soft: rgba(52, 211, 153, 0.14);
+  --text-primary: #F5F3EE;
+  --text-secondary: #C4BEB5;
+  --text-muted: #9A948B;
+  --text-danger: #F87171;
+  --text-success: #34D399;
+  --accent: #DC3838;
+  --accent-hover: #B91C1C;
+  --accent-text: #F8F7F2;
+  --btn-secondary-bg: #2E2A27;
+  --btn-secondary-text: #F5F3EE;
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-card: rgba(255, 255, 255, 0.09);
+  --border-input: rgba(255, 255, 255, 0.16);
+  --border-dashed: rgba(255, 255, 255, 0.16);
+  --border-danger: rgba(248, 113, 113, 0.35);
+  --border-success: rgba(52, 211, 153, 0.3);
+  --border-accent-soft: rgba(220, 56, 56, 0.3);
+  --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.38);
+  --shadow-card-hover: 0 12px 28px rgba(0, 0, 0, 0.55);
+  --backdrop: rgba(0, 0, 0, 0.7);
+}
+
 @layer base {
   body {
-    background-color: #F8F7F2;
-    color: #1E1E1E;
+    background-color: var(--bg-page);
+    color: var(--text-primary);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 }
 
 .surface-card {
-  background-color: #FFFFFF;
+  background-color: var(--bg-surface);
   border-radius: 20px;
-  border: 1px solid rgba(30, 30, 30, 0.06);
-  box-shadow: 0 6px 20px rgba(30, 30, 30, 0.05);
+  border: 1px solid var(--border-card);
+  box-shadow: var(--shadow-card);
+}
+
+.theme-input {
+  border: 1px solid var(--border-input);
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.theme-input::placeholder {
+  color: var(--text-muted);
+}
+
+.theme-input:focus {
+  border-color: var(--accent);
+  background-color: var(--bg-surface-elevated);
+  outline: none;
 }
 
 .booking-hero-grid {
@@ -27,12 +121,12 @@
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  background-color: #FFFFFF;
-  border: 1px solid rgba(30, 30, 30, 0.06);
-  border-left: 12px solid #C82323;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-left: 12px solid var(--accent);
   border-radius: 22px;
   padding: 32px 36px;
-  box-shadow: 0 6px 20px rgba(30, 30, 30, 0.05);
+  box-shadow: var(--shadow-card);
   position: relative;
   overflow: hidden;
   gap: 28px;
@@ -46,7 +140,7 @@
   width: 240px;
   height: 240px;
   border-radius: 50%;
-  background: rgba(200, 35, 35, 0.05);
+  background: var(--bg-danger-soft);
   pointer-events: none;
 }
 
@@ -59,8 +153,8 @@
 }
 
 .ad-badge {
-  background: rgba(200, 35, 35, 0.12);
-  color: #C82323;
+  background: var(--bg-danger-soft);
+  color: var(--accent);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.5px;
@@ -73,7 +167,7 @@
   margin: 0;
   font-size: 28px;
   font-weight: 800;
-  color: #1E1E1E;
+  color: var(--text-primary);
   letter-spacing: -0.5px;
   line-height: 1.15;
 }
@@ -81,15 +175,15 @@
 .ad-price {
   font-size: 46px;
   font-weight: 900;
-  color: #C82323;
+  color: var(--accent);
   letter-spacing: -1px;
   line-height: 1.1;
   margin: 6px 0 20px;
 }
 
 .ad-cta {
-  background-color: #C82323;
-  color: #F8F7F2;
+  background-color: var(--accent);
+  color: var(--accent-text);
   border: none;
   border-radius: 10px;
   padding: 12px 22px;
@@ -100,7 +194,7 @@
 }
 
 .ad-cta:hover:not(:disabled) {
-  background-color: #a91c1c;
+  background-color: var(--accent-hover);
   transform: translateY(-1px);
 }
 
@@ -121,11 +215,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #FFFFFF;
+  background-color: var(--bg-surface);
   border-radius: 20px;
   padding: 20px 26px;
-  box-shadow: 0 6px 20px rgba(30, 30, 30, 0.05);
-  border: 1px solid rgba(30, 30, 30, 0.06);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border-card);
   position: relative;
   overflow: hidden;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
@@ -133,7 +227,7 @@
 
 .stat-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(30, 30, 30, 0.09);
+  box-shadow: var(--shadow-card-hover);
 }
 
 .stat-content {
@@ -146,25 +240,25 @@
   font-size: 11.5px;
   font-weight: 700;
   letter-spacing: 1.2px;
-  color: #5C5B57;
+  color: var(--text-secondary);
   text-transform: uppercase;
 }
 
 .stat-value {
   font-size: 32px;
   font-weight: 900;
-  color: #1E1E1E;
+  color: var(--text-primary);
   line-height: 1.1;
   letter-spacing: -0.5px;
 }
 
 .stat-value-green {
-  color: #1B7A43;
+  color: var(--text-success);
 }
 
 .stat-sub {
   font-size: 12.5px;
-  color: #787670;
+  color: var(--text-muted);
   font-weight: 500;
 }
 
@@ -179,11 +273,11 @@
 }
 
 .stat-icon-crimson {
-  background-color: rgba(200, 35, 35, 0.1);
+  background-color: var(--bg-danger-soft);
 }
 
 .stat-icon-green {
-  background-color: rgba(27, 122, 67, 0.1);
+  background-color: var(--bg-success-soft);
 }
 
 @media (max-width: 900px) {

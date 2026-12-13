@@ -37,28 +37,28 @@ export default function MyBookings({ bookings, loading, token, onUpdated }) {
   };
 
   if (loading) {
-    return <p className="text-sm text-[#5C5B57]">Loading your bookings...</p>;
+    return <p className="text-sm text-[var(--text-secondary)]">Loading your bookings...</p>;
   }
 
   return (
     <section className="space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-extrabold tracking-tight text-[#1E1E1E]">
+        <h2 className="text-2xl font-extrabold tracking-tight text-[var(--text-primary)]">
           My Bookings
         </h2>
-        <span className="text-xs font-semibold text-[#5C5B57]">
+        <span className="text-xs font-semibold text-[var(--text-secondary)]">
           {bookings.length} pass(es)
         </span>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-[#C82323]/30 bg-[#C82323]/10 px-4 py-3 text-sm text-[#a91c1c]">
+        <div className="rounded-xl border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-4 py-3 text-sm text-[var(--text-danger)]">
           {error}
         </div>
       )}
 
       {bookings.length === 0 ? (
-        <div className="surface-card p-8 text-center text-sm text-[#5C5B57]">
+        <div className="surface-card p-8 text-center text-sm text-[var(--text-secondary)]">
           You have no bookings yet.
         </div>
       ) : (
@@ -70,53 +70,53 @@ export default function MyBookings({ bookings, loading, token, onUpdated }) {
             return (
               <div key={booking.id} className="ticket-slot">
                 <div className="booking-card surface-card relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 overflow-hidden">
-                <div className="absolute inset-y-0 left-0 w-1.5 bg-[#C82323]" />
+                <div className="absolute inset-y-0 left-0 w-1.5 bg-[var(--accent)]" />
 
                 <div className="space-y-1 pl-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-[#1E1E1E]">
+                    <span className="font-bold text-[var(--text-primary)]">
                       {booking.event_name}
                     </span>
-                    <span className="text-xs font-mono text-[#787670]">
+                    <span className="text-xs font-mono text-[var(--text-muted)]">
                       ({booking.event_code})
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-semibold border ${
                         booking.status === "CONFIRMED"
-                          ? "bg-[#1B7A43]/10 text-[#1B7A43] border-[#1B7A43]/25"
-                          : "bg-[#1E1E1E]/8 text-[#5C5B57] border-[#1E1E1E]/15"
+                          ? "bg-[var(--bg-success-soft)] text-[var(--text-success)] border-[var(--border-success)]"
+                          : "bg-[var(--bg-neutral-badge)] text-[var(--text-secondary)] border-[var(--border-subtle)]"
                       }`}
                     >
                       {booking.status}
                     </span>
                     {eventStarted && booking.status === "CONFIRMED" && (
-                      <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 border border-amber-200">
+                      <span className="rounded-full bg-[var(--bg-warning-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-warning)] border border-[var(--border-warning)]">
                         Event Started
                       </span>
                     )}
                   </div>
-                  <p className="text-sm text-[#5C5B57]">
+                  <p className="text-sm text-[var(--text-secondary)]">
                     {booking.venue} • {formatEventDate(booking.date_time)}
                   </p>
-                  <p className="text-xs text-[#787670]">
+                  <p className="text-xs text-[var(--text-muted)]">
                     Tickets:{" "}
-                    <strong className="text-[#1E1E1E]">
+                    <strong className="text-[var(--text-primary)]">
                       {booking.tickets}
                     </strong>{" "}
                     • Total:{" "}
-                    <strong className="text-[#1E1E1E]">
+                    <strong className="text-[var(--text-primary)]">
                       {formatCurrency(booking.total_price)}
                     </strong>
                   </p>
                 </div>
 
                 {canCancel && (
-                  <div className="sm:border-l sm:border-dashed sm:border-[#1E1E1E]/15 sm:pl-5">
+                  <div className="sm:border-l sm:border-dashed sm:border-[var(--border-dashed)] sm:pl-5">
                     <button
                       type="button"
                       disabled={cancellingId === booking.id}
                       onClick={() => handleCancel(booking.id)}
-                      className="rounded-xl border border-[#C82323]/40 bg-[#C82323]/10 px-4 py-2 text-sm font-semibold text-[#C82323] hover:bg-[#C82323] hover:text-[#F8F7F2] disabled:opacity-50 transition cursor-pointer"
+                      className="rounded-xl border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-4 py-2 text-sm font-semibold text-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--accent-text)] disabled:opacity-50 transition cursor-pointer"
                     >
                       {cancellingId === booking.id ? "Cancelling..." : "Cancel"}
                     </button>

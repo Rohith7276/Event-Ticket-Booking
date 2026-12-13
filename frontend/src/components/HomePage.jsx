@@ -68,40 +68,40 @@ export default function HomePage({
               <button
                 type="button"
                 onClick={() => onNavigate("/bookings")}
-                className="rounded-[10px] border border-[#1E1E1E]/15 bg-white/60 px-5 py-3 text-sm font-bold text-[#1E1E1E] hover:border-[#C82323] hover:text-[#C82323] transition cursor-pointer"
+                className="rounded-[10px] border border-[var(--border-input)] bg-[var(--bg-subtle)] px-5 py-3 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
               >
                 My Bookings
               </button>
             </div>
           </div>
 
-          <div className="w-full sm:w-64 shrink-0 rounded-2xl border border-[#C82323]/15 bg-[#F8F7F2] p-4 space-y-2.5 z-10 self-center">
+          <div className="w-full sm:w-64 shrink-0 rounded-2xl border border-[var(--border-accent-soft)] bg-[var(--bg-subtle)] p-4 space-y-2.5 z-10 self-center">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#C82323]">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-[var(--accent)]">
                 Next Event Starting Soon
               </span>
-              <span className="h-2 w-2 rounded-full bg-[#1B7A43]" />
+              <span className="h-2 w-2 rounded-full bg-[var(--text-success)]" />
             </div>
             {nextUpEvent ? (
               <>
-                <p className="text-sm font-bold text-[#1E1E1E] leading-snug">
+                <p className="text-sm font-bold text-[var(--text-primary)] leading-snug">
                   {nextUpEvent.name}
                 </p>
-                <p className="text-xs text-[#5C5B57]">{nextUpEvent.venue}</p>
-                <p className="text-xs text-[#787670]">
+                <p className="text-xs text-[var(--text-secondary)]">{nextUpEvent.venue}</p>
+                <p className="text-xs text-[var(--text-muted)]">
                   {formatEventDate(nextUpEvent.date_time)}
                 </p>
-                <div className="pt-2 border-t border-dashed border-[#1E1E1E]/15 flex items-center justify-between text-xs">
-                  <span className="font-bold text-[#C82323]">
+                <div className="pt-2 border-t border-dashed border-[var(--border-dashed)] flex items-center justify-between text-xs">
+                  <span className="font-bold text-[var(--accent)]">
                     {formatCurrency(nextUpEvent.ticket_price)}
                   </span>
-                  <span className="font-semibold text-[#1B7A43]">
+                  <span className="font-semibold text-[var(--text-success)]">
                     {nextUpEvent.seats_available} seats left
                   </span>
                 </div>
               </>
             ) : (
-              <p className="text-xs text-[#5C5B57]">
+              <p className="text-xs text-[var(--text-secondary)]">
                 New upcoming shows and conferences are added regularly.
               </p>
             )}
@@ -121,7 +121,7 @@ export default function HomePage({
                 height="24"
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke="#C82323"
+                stroke="var(--accent)"
                 strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -148,7 +148,7 @@ export default function HomePage({
                 height="24"
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke="#1B7A43"
+                stroke="var(--text-success)"
                 strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -164,35 +164,35 @@ export default function HomePage({
       </div>
 
       {statusMessage && (
-        <div className="rounded-xl border border-[#1B7A43]/30 bg-[#1B7A43]/10 px-4 py-3 text-sm font-medium text-[#1B7A43]">
+        <div className="rounded-xl border border-[var(--border-success)] bg-[var(--bg-success-soft)] px-4 py-3 text-sm font-medium text-[var(--text-success)]">
           {statusMessage}
         </div>
       )}
 
       {errorMessage && (
-        <div className="rounded-xl border border-[#C82323]/30 bg-[#C82323]/10 px-4 py-3 text-sm font-medium text-[#a91c1c]">
+        <div className="rounded-xl border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-4 py-3 text-sm font-medium text-[var(--text-danger)]">
           {errorMessage}
         </div>
       )}
 
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xl font-extrabold tracking-tight text-[#1E1E1E]">
+          <h2 className="text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
             Featured Upcoming Events
           </h2>
           <button
             type="button"
             onClick={() => onNavigate("/events")}
-            className="text-sm font-bold text-[#C82323] hover:text-[#a91c1c] transition cursor-pointer"
+            className="text-sm font-bold text-[var(--accent)] hover:text-[var(--accent-hover)] transition cursor-pointer"
           >
             View all ({upcomingEvents.length}) &rarr;
           </button>
         </div>
 
         {loading ? (
-          <p className="text-sm text-[#5C5B57]">Loading featured events...</p>
+          <p className="text-sm text-[var(--text-secondary)]">Loading featured events...</p>
         ) : featuredEvents.length === 0 ? (
-          <div className="surface-card p-8 text-center text-sm text-[#5C5B57]">
+          <div className="surface-card p-8 text-center text-sm text-[var(--text-secondary)]">
             No upcoming events available right now.
           </div>
         ) : (

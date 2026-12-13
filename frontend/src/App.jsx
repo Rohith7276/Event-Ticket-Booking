@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiRequest } from "./api/client.js";
 import ticketLogo from "./assets/ticket-logo.png";
 import { useHeroReveal, usePanelEntrance } from "./hooks/useGsapAnimations.js";
+import { applyTheme, loadStoredTheme, normalizeTheme } from "./utils/theme.js";
 import Navbar from "./components/Navbar.jsx";
 import AuthModal from "./components/AuthModal.jsx";
 import HomePage from "./components/HomePage.jsx";
@@ -33,6 +34,7 @@ function App() {
   const [token, setToken] = useState(initial.token);
   const [user, setUser] = useState(initial.user);
   const [currentPath, setCurrentPath] = useState(getNormalizedPath);
+  const [theme, setTheme] = useState(loadStoredTheme);
 
   const [events, setEvents] = useState([]);
   const [eventsLoading, setEventsLoading] = useState(false);
@@ -45,6 +47,14 @@ function App() {
 
   useHeroReveal(heroRef, !user || !token);
   usePanelEntrance(routePanelRef, user && token ? currentPath : null);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  const handleThemeChange = useCallback((nextTheme) => {
+    setTheme(normalizeTheme(nextTheme));
+  }, []);
 
   useEffect(() => {
     const onPopState = () => {
@@ -222,17 +232,19 @@ function App() {
     currentPath === "/admin" && user?.role !== "ADMIN" ? "/" : currentPath;
 
   return (
-    <div className="min-h-screen bg-[#F8F7F2] text-[#1E1E1E]">
+    <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)]">
       <Navbar
         user={user}
         currentPath={activeRoute}
         onNavigate={navigate}
         onLogout={handleLogout}
+        theme={theme}
+        onThemeChange={handleThemeChange}
       />
 
       <main className="mx-auto max-w-6xl px-4 py-8 space-y-6">
         {apiError && (
-          <div className="rounded-xl border border-[#C82323]/30 bg-[#C82323]/10 px-4 py-3 text-sm text-[#a91c1c]">
+          <div className="rounded-xl border border-[var(--border-danger)] bg-[var(--bg-danger-soft)] px-4 py-3 text-sm text-[var(--text-danger)]">
             {apiError}
           </div>
         )}
@@ -243,40 +255,40 @@ function App() {
             className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center py-6"
           >
             <div className="lg:col-span-7 space-y-6">
-              <span className="hero-reveal inline-flex items-center gap-2 rounded-full border border-[#C82323]/25 bg-[#C82323]/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#C82323]">
-                <span className="h-2 w-2 rounded-full bg-[#C82323]" />
+              <span className="hero-reveal inline-flex items-center gap-2 rounded-full border border-[var(--border-accent-soft)] bg-[var(--bg-danger-soft)] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
+                <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
                 Real-Time Seat Reservations
               </span>
-              <h2 className="hero-reveal text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1E1E1E] leading-tight">
+              <h2 className="hero-reveal text-3xl sm:text-5xl font-extrabold tracking-tight text-[var(--text-primary)] leading-tight">
                 Discover concerts, conferences, sports, and live theatre.
               </h2>
-              <p className="hero-reveal text-base text-[#5C5B57] leading-relaxed max-w-xl">
+              <p className="hero-reveal text-base text-[var(--text-secondary)] leading-relaxed max-w-xl">
                 Sign in or create an account to browse live upcoming events,
                 filter by category, venue, date, or price in ₹, and reserve
                 seats with instant confirmation.
               </p>
 
               <div className="hero-reveal hero-ticket-float surface-card max-w-md p-5">
-                <div className="flex items-center justify-between gap-4 pb-3 border-b border-dashed border-[#1E1E1E]/15">
+                <div className="flex items-center justify-between gap-4 pb-3 border-b border-dashed border-[var(--border-dashed)]">
                   <div className="flex items-center gap-2.5">
                     <img
                       src={ticketLogo}
                       alt=""
                       className="h-6 w-auto object-contain"
                     />
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#C82323]">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--accent)]">
                       Instant Pass
                     </span>
                   </div>
-                  <span className="text-xs font-mono text-[#787670]">
+                  <span className="text-xs font-mono text-[var(--text-muted)]">
                     LIVE SEATS
                   </span>
                 </div>
-                <div className="pt-3 flex flex-wrap gap-2 text-xs font-medium text-[#5C5B57]">
+                <div className="pt-3 flex flex-wrap gap-2 text-xs font-medium text-[var(--text-secondary)]">
                   {["Concert", "Conference", "Sports", "Theatre"].map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-full bg-white border border-[#1E1E1E]/10 px-2.5 py-1"
+                      className="rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] px-2.5 py-1"
                     >
                       {tag}
                     </span>
