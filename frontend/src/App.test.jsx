@@ -386,7 +386,9 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.click(adminTab);
 
     expect(screen.getByRole("heading", { name: /create new event/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /add seats to event/i })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: /add seats to event/i })
+    ).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText(/event description/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/banner image url/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/organizer/i)).toBeInTheDocument();
@@ -404,7 +406,7 @@ describe("Ticket Booking System Frontend", () => {
       );
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /^add seats$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /\+ add seats/i }));
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         expect.stringContaining("/api/events/evt-1/add-seats"),
@@ -1426,5 +1428,73 @@ describe("Ticket Booking System Frontend", () => {
     expect(
       screen.getByRole("button", { name: /\+ create event/i })
     ).toBeInTheDocument();
+  });
+
+  it("streamlines AdminPanel without GSAP fades or duplicate Add Seats card, hides How It Works for Admin, and filters inventory live", async () => {
+    localStorage.setItem("tb_token", "jwt-token-admin");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({
+        id: "a-1",
+        name: "Admin",
+        email: "admin@example.com",
+        role: "ADMIN",
+      })
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => mockJsonResponse({ events: [sampleEvents[0], sampleEvents[2]] }))
+    );
+
+    const fromToSpy = vi.spyOn(gsap, "fromTo");
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Tech Summit" })
+    ).toBeInTheDocument();
+    // 02 / HOW IT WORKS is hidden for Admin on Home
+    expect(screen.queryByText(/02\s*\/\s*how it works/i)).not.toBeInTheDocument();
+
+    fromToSpy.mockClear();
+    const nav = screen.getByRole("navigation", { name: /primary/i });
+    fireEvent.click(within(nav).getByRole("button", { name: /^admin panel$/i }));
+
+    expect(
+      await screen.findByText(/create events, update details, and manage seat inventory/i)
+    ).toBeInTheDocument();
+
+    // Summary pills visible
+    expect(screen.getByText(/2 total events/i)).toBeInTheDocument();
+    expect(screen.getByText(/12 open seats/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 sold out/i)).toBeInTheDocument();
+
+    // No standalone Add Seats to Event card, no GSAP entrance/scroll animations in /admin
+    expect(
+      screen.queryByRole("heading", { name: /add seats to event/i })
+    ).not.toBeInTheDocument();
+    const animatedAdminTargets = fromToSpy.mock.calls.filter(([el]) =>
+      el?.classList?.contains("admin-scroll-card")
+    );
+    expect(animatedAdminTargets).toHaveLength(0);
+
+    // Collapsible Create New Event card
+    const toggleCreateBtn = screen.getByRole("button", { name: /hide form/i });
+    fireEvent.click(toggleCreateBtn);
+    expect(
+      screen.queryByPlaceholderText(/event description/i)
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /show create form/i }));
+    expect(
+      screen.getByPlaceholderText(/event description/i)
+    ).toBeInTheDocument();
+
+    // Live inventory search filter
+    const filterInput = screen.getByPlaceholderText(
+      /filter events by title, code, or venue/i
+    );
+    fireEvent.change(filterInput, { target: { value: "Sold Out" } });
+    expect(screen.queryByText(/tech summit/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/sold out gala/i)).toBeInTheDocument();
   });
 });
