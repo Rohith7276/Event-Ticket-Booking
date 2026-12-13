@@ -1,50 +1,50 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
   <defs>
-    <filter id="ticketGlow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur in="SourceGraphic" stdDeviation="2.6" result="blur1" />
-      <feColorMatrix
-        in="blur1"
-        type="matrix"
-        values="1 0 0 0 0.25  0 0.15 0 0 0  0 0.15 0 0 0  0 0 0 1.4 0"
-        result="brightGlow"
+    <filter id="ticketGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow
+        dx="0"
+        dy="0"
+        stdDeviation="1.4"
+        flood-color="#E02424"
+        flood-opacity="0.45"
       />
-      <feMerge>
-        <feMergeNode in="brightGlow" />
-        <feMergeNode in="brightGlow" />
-        <feMergeNode in="SourceGraphic" />
-      </feMerge>
     </filter>
   </defs>
 
-  <g transform="rotate(-16 32 32)" filter="url(#ticketGlow)">
+  <g filter="url(#ticketGlow)">
     <path
-      d="M 5,15 H 59 V 26 A 6,6 0 0,0 59,38 V 49 H 5 V 38 A 6,6 0 0,0 5,26 Z"
+      d="M 4,13 H 60 V 25 A 7,7 0 0,0 60,39 V 51 H 4 V 39 A 7,7 0 0,0 4,25 Z"
       fill="none"
-      stroke="#E02424"
-      stroke-width="3.6"
+      stroke="#C82323"
+      stroke-width="4.2"
       stroke-linejoin="round"
     />
-    <text
-      x="32"
-      y="34.5"
-      font-family="system-ui, -apple-system, sans-serif"
-      font-size="11.5"
-      font-weight="900"
-      letter-spacing="0.8"
-      text-anchor="middle"
-      fill="none"
-      stroke="#E02424"
-      stroke-width="1.2"
-    >
-      TICKET
-    </text>
+    <line
+      x1="43"
+      y1="20"
+      x2="43"
+      y2="44"
+      stroke="#C82323"
+      stroke-width="2.6"
+      stroke-dasharray="3.5 3.5"
+      stroke-linecap="round"
+    />
     <line
       x1="15"
-      y1="41.5"
-      x2="37"
-      y2="41.5"
-      stroke="#E02424"
-      stroke-width="2.4"
+      y1="27"
+      x2="34"
+      y2="27"
+      stroke="#C82323"
+      stroke-width="3.2"
+      stroke-linecap="round"
+    />
+    <line
+      x1="15"
+      y1="37"
+      x2="29"
+      y2="37"
+      stroke="#C82323"
+      stroke-width="3.2"
       stroke-linecap="round"
     />
   </g>
