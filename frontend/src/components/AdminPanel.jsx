@@ -204,7 +204,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
               min={0}
               step="0.01"
               required
-              placeholder="Ticket Price"
+              placeholder="Ticket Price (₹)"
               value={eventForm.ticket_price}
               onChange={(e) =>
                 setEventForm((f) => ({ ...f, ticket_price: e.target.value }))
@@ -376,7 +376,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
                 htmlFor="edit-event-price"
                 className="block text-xs text-slate-400 mb-1"
               >
-                Edit Ticket Price
+                Edit Ticket Price (₹)
               </label>
               <input
                 id="edit-event-price"

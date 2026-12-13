@@ -32,7 +32,7 @@ export function buildSeedEvents() {
       venue: "Starlight Arena",
       category: "Concert",
       date_time: daysFromNow(7),
-      ticket_price: 75.0,
+      ticket_price: 799.0,
       seats_available: 120,
     },
     {
@@ -41,7 +41,7 @@ export function buildSeedEvents() {
       venue: "Metro Convention Center",
       category: "Conference",
       date_time: daysFromNow(14),
-      ticket_price: 149.0,
+      ticket_price: 1499.0,
       seats_available: 200,
     },
     {
@@ -50,7 +50,7 @@ export function buildSeedEvents() {
       venue: "National Stadium",
       category: "Sports",
       date_time: daysFromNow(21),
-      ticket_price: 95.0,
+      ticket_price: 999.0,
       seats_available: 80,
     },
     {
@@ -59,7 +59,7 @@ export function buildSeedEvents() {
       venue: "Royal Playhouse",
       category: "Theatre",
       date_time: daysFromNow(28),
-      ticket_price: 60.0,
+      ticket_price: 599.0,
       seats_available: 45,
     },
     {
@@ -68,7 +68,7 @@ export function buildSeedEvents() {
       venue: "Velvet Lounge",
       category: "Concert",
       date_time: daysFromNow(10),
-      ticket_price: 45.0,
+      ticket_price: 499.0,
       seats_available: 0,
     },
     {
@@ -77,7 +77,7 @@ export function buildSeedEvents() {
       venue: "Innovation Hub",
       category: "Conference",
       date_time: daysFromNow(-5),
-      ticket_price: 25.0,
+      ticket_price: 299.0,
       seats_available: 30,
     },
   ];

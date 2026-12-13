@@ -1,5 +1,8 @@
 export function formatCurrency(amount) {
-  return `$${Number(amount).toFixed(2)}`;
+  return `₹${Number(amount).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
 export function formatEventDate(dateTime) {
