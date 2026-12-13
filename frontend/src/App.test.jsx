@@ -168,7 +168,10 @@ describe("Ticket Booking System Frontend", () => {
       await screen.findByRole("heading", { name: "Tech Summit" })
     ).toBeInTheDocument();
     const triggers = ScrollTrigger.getAll().filter(
-      (st) => st.vars?.toggleActions === "play reverse play reverse"
+      (st) =>
+        st.vars?.start === "top 75%" &&
+        typeof st.vars?.onEnter === "function" &&
+        typeof st.vars?.onLeaveBack === "function"
     );
     expect(triggers.length).toBeGreaterThan(0);
     expect(
