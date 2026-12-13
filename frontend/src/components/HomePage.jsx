@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useStaggerReveal } from "../hooks/useGsapAnimations.js";
+import { useScrollReveal } from "../hooks/useGsapAnimations.js";
 import { useTicketBooking } from "../hooks/useTicketBooking.js";
 import {
   formatCurrency,
@@ -40,7 +40,7 @@ export default function HomePage({
     upcomingEvents[0] ||
     null;
 
-  useStaggerReveal(
+  useScrollReveal(
     featuredGridRef,
     ".event-card",
     loading ? "" : featuredEvents.map((e) => e.id).join(",")

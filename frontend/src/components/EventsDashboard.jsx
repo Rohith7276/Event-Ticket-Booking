@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { usePanelEntrance, useStaggerReveal } from "../hooks/useGsapAnimations.js";
+import { usePanelEntrance, useScrollReveal } from "../hooks/useGsapAnimations.js";
 import { useTicketBooking } from "../hooks/useTicketBooking.js";
 import { isEventStarted } from "../utils/format.js";
 import EventCard from "./EventCard.jsx";
@@ -36,7 +36,7 @@ export default function EventsDashboard({
   const filterModalRef = useRef(null);
   const eventsSignature = events.map((e) => e.id).join(",");
 
-  useStaggerReveal(gridRef, ".event-card", loading ? "" : eventsSignature);
+  useScrollReveal(gridRef, ".event-card", loading ? "" : eventsSignature);
   usePanelEntrance(filterModalRef, showFilters);
 
   const runSearch = (overrides = {}) => {

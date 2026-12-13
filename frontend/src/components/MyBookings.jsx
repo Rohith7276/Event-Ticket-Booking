@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { apiRequest } from "../api/client.js";
-import { useStaggerReveal } from "../hooks/useGsapAnimations.js";
+import { useScrollReveal } from "../hooks/useGsapAnimations.js";
 import {
   formatCurrency,
   formatEventDate,
@@ -13,7 +13,7 @@ export default function MyBookings({ bookings, loading, token, onUpdated }) {
 
   const listRef = useRef(null);
   const bookingsSignature = bookings.map((b) => `${b.id}:${b.status}`).join(",");
-  useStaggerReveal(listRef, ".booking-card", loading ? "" : bookingsSignature);
+  useScrollReveal(listRef, ".booking-card", loading ? "" : bookingsSignature);
 
   const handleCancel = async (bookingId) => {
     setCancellingId(bookingId);

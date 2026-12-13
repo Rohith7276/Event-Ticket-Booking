@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { apiRequest } from "../api/client.js";
-import { usePanelEntrance } from "../hooks/useGsapAnimations.js";
+import { usePanelEntrance, useScrollReveal } from "../hooks/useGsapAnimations.js";
 import { formatCurrency, formatEventDate } from "../utils/format.js";
 
 const initialEventForm = {
@@ -31,8 +31,10 @@ export default function AdminPanel({ events, token, onRefresh }) {
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
   const editPanelRef = useRef(null);
+  const adminRootRef = useRef(null);
 
   usePanelEntrance(editPanelRef, editingId);
+  useScrollReveal(adminRootRef, ".admin-scroll-card", events.length);
 
   const handleCreateEvent = async (e) => {
     e.preventDefault();
@@ -135,7 +137,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
   };
 
   return (
-    <section className="space-y-6">
+    <section ref={adminRootRef} className="space-y-6">
       <h2 className="text-2xl font-extrabold tracking-tight text-[#1E1E1E]">
         Admin Panel
       </h2>
@@ -154,7 +156,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <form
           onSubmit={handleCreateEvent}
-          className="surface-card p-5 space-y-4"
+          className="admin-scroll-card surface-card p-5 space-y-4"
         >
           <h3 className="text-lg font-bold text-[#1E1E1E]">Create New Event</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -239,7 +241,10 @@ export default function AdminPanel({ events, token, onRefresh }) {
           </button>
         </form>
 
-        <form onSubmit={handleAddSeats} className="surface-card p-5 space-y-4">
+        <form
+          onSubmit={handleAddSeats}
+          className="admin-scroll-card surface-card p-5 space-y-4"
+        >
           <h3 className="text-lg font-bold text-[#1E1E1E]">
             Add Seats to Event
           </h3>
@@ -431,7 +436,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
         </form>
       )}
 
-      <div className="surface-card p-5 space-y-3">
+      <div className="admin-scroll-card surface-card p-5 space-y-3">
         <h3 className="text-lg font-bold text-[#1E1E1E]">Manage Events</h3>
         {events.length === 0 ? (
           <p className="text-sm text-[#5C5B57]">No events to manage.</p>

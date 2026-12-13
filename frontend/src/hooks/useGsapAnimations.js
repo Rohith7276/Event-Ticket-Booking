@@ -1,5 +1,8 @@
 import { useEffect } from "react";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 function prefersReducedMotion() {
   return (
@@ -51,33 +54,44 @@ export function useHeroReveal(scopeRef, enabled) {
 }
 
 /**
- * Animates a list of cards inside scopeRef whenever triggerKey changes.
+ * Animates matching elements into view on scroll and reverses when scrolled off.
  */
-export function useStaggerReveal(scopeRef, selector, triggerKey) {
+export function useScrollReveal(scopeRef, selector, triggerKey) {
   useEffect(() => {
     if (!scopeRef.current || prefersReducedMotion()) {
       return;
     }
 
     const ctx = gsap.context(() => {
-      const targets = scopeRef.current.querySelectorAll(selector);
+      const targets = gsap.utils.toArray(
+        scopeRef.current.querySelectorAll(selector)
+      );
       if (targets.length === 0) {
         return;
       }
 
-      gsap.fromTo(
-        targets,
-        { y: 18, opacity: 0, scale: 0.985 },
-        {
-          y: 0,
-          opacity: 1,
-          scale: 1,
-          duration: 0.42,
-          stagger: 0.06,
-          ease: "power2.out",
-          clearProps: "transform",
-        }
-      );
+      targets.forEach((el, index) => {
+        gsap.fromTo(
+          el,
+          { y: 26, opacity: 0, scale: 0.97 },
+          {
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.45,
+            delay: (index % 3) * 0.06,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: el,
+              start: "top 90%",
+              end: "bottom 8%",
+              toggleActions: "play reverse play reverse",
+            },
+          }
+        );
+      });
+
+      ScrollTrigger.refresh();
     }, scopeRef);
 
     return () => ctx.revert();
