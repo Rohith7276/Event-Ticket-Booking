@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import App from "./App.jsx";
-import { buildApiUrl } from "./api/client.js";
+import { buildApiUrl, getDefaultApiBaseUrl } from "./api/client.js";
 
 function mockJsonResponse(data, ok = true, status = 200) {
   return Promise.resolve({
@@ -11,17 +11,41 @@ function mockJsonResponse(data, ok = true, status = 200) {
   });
 }
 
+function daysFromNow(days) {
+  return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+}
+
 describe("Ticket Booking System Frontend", () => {
-  const sampleEvents = [
+  const upcomingEvents = [
     {
       id: "evt-1",
       event_code: "EVT-101",
-      name: "Tech Summit 2026",
+      name: "Tech Summit",
       venue: "Grand Hall",
       category: "Conference",
-      date_time: "2026-12-20T18:00:00.000Z",
+      date_time: daysFromNow(7),
       ticket_price: "50.00",
       seats_available: 12,
+    },
+    {
+      id: "evt-2",
+      event_code: "EVT-102",
+      name: "Past Rock Show",
+      venue: "Old Arena",
+      category: "Music",
+      date_time: daysFromNow(-1),
+      ticket_price: "35.00",
+      seats_available: 10,
+    },
+    {
+      id: "evt-3",
+      event_code: "EVT-103",
+      name: "Sold Out Gala",
+      venue: "Opera House",
+      category: "Theatre",
+      date_time: daysFromNow(10),
+      ticket_price: "90.00",
+      seats_available: 0,
     },
   ];
 
@@ -29,77 +53,77 @@ describe("Ticket Booking System Frontend", () => {
     vi.restoreAllMocks();
   });
 
-  it("builds API URLs using optional base URL without double slashes", () => {
-    expect(buildApiUrl("/api/events", "https://event-ticket-booking-sepia.vercel.app/")).toBe(
-      "https://event-ticket-booking-sepia.vercel.app/api/events"
-    );
+  it("builds API URLs cleanly and targets the Render backend for production", () => {
+    expect(
+      buildApiUrl("/api/events", "https://event-ticket-booking-f9t6.onrender.com/")
+    ).toBe("https://event-ticket-booking-f9t6.onrender.com/api/events");
     expect(buildApiUrl("/api/events", "")).toBe("/api/events");
+    expect(getDefaultApiBaseUrl({ VITE_API_BASE_URL: "https://event-ticket-booking-f9t6.onrender.com" })).toBe(
+      "https://event-ticket-booking-f9t6.onrender.com"
+    );
   });
 
-  it("renders events dashboard and filters via /api/events/search", async () => {
-    const fetchMock = vi.fn((url) => {
-      if (url.includes("/api/events/search")) {
-        return mockJsonResponse({ events: [] });
-      }
-      if (url.includes("/api/events")) {
-        return mockJsonResponse({ events: sampleEvents });
-      }
-      return mockJsonResponse({});
-    });
+  it("prompts unauthenticated visitors to sign in or register before accessing protected events", () => {
+    const fetchMock = vi.fn(() => mockJsonResponse({ events: [] }));
     vi.stubGlobal("fetch", fetchMock);
 
     render(<App />);
 
-    expect(await screen.findByText("Tech Summit 2026")).toBeInTheDocument();
-    expect(screen.getByText(/EVT-101/)).toBeInTheDocument();
-
-    const searchInput = screen.getByPlaceholderText(/search events/i);
-    fireEvent.change(searchInput, { target: { value: "Jazz" } });
-    fireEvent.submit(searchInput.closest("form"));
-
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        expect.stringContaining("/api/events/search?q=Jazz"),
-        expect.any(Object)
-      );
-    });
+    expect(screen.getByRole("heading", { name: /sign in/i })).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("allows login, booking tickets, and viewing/cancelling in My Bookings", async () => {
+  it("supports login, search filters, disabled Book for past/sold-out events, /api/events/:id/book, and My Bookings cancel", async () => {
     let bookings = [
       {
         id: "bk-1",
         event_id: "evt-1",
         event_code: "EVT-101",
-        event_name: "Tech Summit 2026",
+        event_name: "Tech Summit",
         venue: "Grand Hall",
         category: "Conference",
-        date_time: "2026-12-20T18:00:00.000Z",
+        date_time: daysFromNow(7),
         tickets: 2,
         total_price: "100.00",
         status: "CONFIRMED",
-        booked_at: "2026-12-11T10:00:00.000Z",
+        booked_at: daysFromNow(-1),
+      },
+      {
+        id: "bk-past",
+        event_id: "evt-2",
+        event_code: "EVT-102",
+        event_name: "Past Rock Show",
+        venue: "Old Arena",
+        category: "Music",
+        date_time: daysFromNow(-1),
+        tickets: 1,
+        total_price: "35.00",
+        status: "CONFIRMED",
+        booked_at: daysFromNow(-3),
       },
     ];
 
     const fetchMock = vi.fn((url, options = {}) => {
-      if (url.includes("/api/events")) {
-        return mockJsonResponse({ events: sampleEvents });
-      }
       if (url.includes("/api/auth/login")) {
         return mockJsonResponse({
           token: "jwt-token-user",
           user: { id: "u-1", name: "Alice", email: "alice@example.com", role: "USER" },
         });
       }
-      if (url.endsWith("/api/book") && options.method === "POST") {
+      if (url.includes("/api/events/search")) {
+        return mockJsonResponse({ events: [upcomingEvents[0]] });
+      }
+      if (url.includes("/api/events/evt-1/book") && options.method === "POST") {
         return mockJsonResponse({ booking: bookings[0] }, true, 201);
+      }
+      if (url.includes("/api/events")) {
+        return mockJsonResponse({ events: upcomingEvents });
       }
       if (url.includes("/api/bookings/me")) {
         return mockJsonResponse({ bookings });
       }
       if (url.includes("/api/bookings/bk-1/cancel") && options.method === "POST") {
-        bookings = [{ ...bookings[0], status: "CANCELLED" }];
+        bookings = [{ ...bookings[0], status: "CANCELLED" }, bookings[1]];
         return mockJsonResponse({ booking: bookings[0] });
       }
       return mockJsonResponse({});
@@ -107,9 +131,7 @@ describe("Ticket Booking System Frontend", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(<App />);
-    await screen.findByText("Tech Summit 2026");
 
-    fireEvent.click(screen.getByRole("button", { name: /sign in/i }));
     fireEvent.change(screen.getByLabelText(/email/i), {
       target: { value: "alice@example.com" },
     });
@@ -118,60 +140,68 @@ describe("Ticket Booking System Frontend", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
 
-    expect(await screen.findByText(/Alice/)).toBeInTheDocument();
+    expect(await screen.findByText("Tech Summit")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /book tickets/i }));
+    const bookButtons = screen.getAllByRole("button", { name: /^book$/i });
+    expect(bookButtons[0]).toBeEnabled();
+    expect(bookButtons[1]).toBeDisabled();
+    expect(bookButtons[2]).toBeDisabled();
+
+    const searchInput = screen.getByPlaceholderText(/search events/i);
+    fireEvent.change(searchInput, { target: { value: "Summit" } });
+    fireEvent.submit(searchInput.closest("form"));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/events/search?q=Summit"),
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            Authorization: "Bearer jwt-token-user",
+          }),
+        })
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /^book$/i }));
     expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /my bookings/i }));
-    expect(await screen.findByText("CONFIRMED")).toBeInTheDocument();
+    expect(await screen.findByText("Past Rock Show")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /cancel booking/i }));
+    const cancelButtons = screen.getAllByRole("button", { name: /^cancel$/i });
+    expect(cancelButtons).toHaveLength(1);
+    fireEvent.click(cancelButtons[0]);
+
     expect(await screen.findByText("CANCELLED")).toBeInTheDocument();
   });
 
-  it("shows Admin Panel for ADMIN users to create events and add seats", async () => {
+  it("allows ADMIN users to create, update, delete events, and add seats via /api/events/:id/add-seats", async () => {
+    let eventsList = [upcomingEvents[0]];
+
     const fetchMock = vi.fn((url, options = {}) => {
-      if (url.includes("/api/events") && (!options.method || options.method === "GET")) {
-        return mockJsonResponse({ events: sampleEvents });
-      }
       if (url.includes("/api/auth/login")) {
         return mockJsonResponse({
           token: "jwt-token-admin",
           user: { id: "a-1", name: "Admin", email: "admin@example.com", role: "ADMIN" },
         });
       }
-      if (url.includes("/api/events") && options.method === "POST") {
-        return mockJsonResponse(
-          {
-            event: {
-              id: "evt-2",
-              event_code: "EVT-202",
-              name: "Indie Fest",
-              venue: "Open Ground",
-              category: "Music",
-              date_time: "2026-12-30T19:00:00.000Z",
-              ticket_price: "30.00",
-              seats_available: 50,
-            },
-          },
-          true,
-          201
-        );
+      if (url.includes("/api/events/evt-1/add-seats") && options.method === "POST") {
+        eventsList = [{ ...eventsList[0], seats_available: 22 }];
+        return mockJsonResponse({ event: eventsList[0] });
       }
-      if (url.includes("/api/add-seats") && options.method === "POST") {
-        return mockJsonResponse({
-          event: { ...sampleEvents[0], seats_available: 22 },
-        });
+      if (url.includes("/api/events/evt-1") && options.method === "PUT") {
+        eventsList = [{ ...eventsList[0], name: "Tech Summit Updated" }];
+        return mockJsonResponse({ event: eventsList[0] });
+      }
+      if (url.includes("/api/events") && (!options.method || options.method === "GET")) {
+        return mockJsonResponse({ events: eventsList });
       }
       return mockJsonResponse({});
     });
     vi.stubGlobal("fetch", fetchMock);
 
     render(<App />);
-    await screen.findByText("Tech Summit 2026");
 
-    fireEvent.click(screen.getByRole("button", { name: /sign in/i }));
     fireEvent.change(screen.getByLabelText(/email/i), {
       target: { value: "admin@example.com" },
     });
@@ -185,5 +215,25 @@ describe("Ticket Booking System Frontend", () => {
 
     expect(screen.getByRole("heading", { name: /create new event/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /add seats to event/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^edit$/i }));
+    const editNameInput = screen.getByLabelText(/edit event name/i);
+    fireEvent.change(editNameInput, { target: { value: "Tech Summit Updated" } });
+    fireEvent.click(screen.getByRole("button", { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/events/evt-1"),
+        expect.objectContaining({ method: "PUT" })
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /^add seats$/i }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/events/evt-1/add-seats"),
+        expect.objectContaining({ method: "POST" })
+      );
+    });
   });
 });

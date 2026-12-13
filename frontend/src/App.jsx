@@ -21,49 +21,66 @@ function App() {
   const [token, setToken] = useState(initial.token);
   const [user, setUser] = useState(initial.user);
   const [activeTab, setActiveTab] = useState("events");
-  const [showAuthModal, setShowAuthModal] = useState(false);
 
   const [events, setEvents] = useState([]);
-  const [eventsLoading, setEventsLoading] = useState(true);
+  const [eventsLoading, setEventsLoading] = useState(false);
   const [bookings, setBookings] = useState([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [apiError, setApiError] = useState("");
 
-  const fetchEvents = useCallback(async () => {
-    setEventsLoading(true);
-    setApiError("");
-    try {
-      const data = await apiRequest("/api/events");
-      setEvents(data.events || []);
-    } catch (err) {
-      setApiError(err.message);
-    } finally {
-      setEventsLoading(false);
-    }
-  }, []);
+  const fetchEvents = useCallback(
+    async (authToken = token, includePast = false) => {
+      if (!authToken) {
+        setEvents([]);
+        return;
+      }
+      setEventsLoading(true);
+      setApiError("");
+      try {
+        const path = includePast
+          ? "/api/events?includePast=true"
+          : "/api/events";
+        const data = await apiRequest(path, { token: authToken });
+        setEvents(data.events || []);
+      } catch (err) {
+        setApiError(err.message);
+      } finally {
+        setEventsLoading(false);
+      }
+    },
+    [token]
+  );
 
-  const searchEvents = useCallback(async ({ q, category, venue }) => {
-    const params = new URLSearchParams();
-    if (q) params.set("q", q);
-    if (category) params.set("category", category);
-    if (venue) params.set("venue", venue);
+  const searchEvents = useCallback(
+    async ({ q, category, venue, from, to, minPrice, maxPrice }) => {
+      if (!token) return;
+      const params = new URLSearchParams();
+      if (q) params.set("q", q);
+      if (category) params.set("category", category);
+      if (venue) params.set("venue", venue);
+      if (from) params.set("from", from);
+      if (to) params.set("to", to);
+      if (minPrice) params.set("minPrice", minPrice);
+      if (maxPrice) params.set("maxPrice", maxPrice);
 
-    const qs = params.toString();
-    if (!qs) {
-      return fetchEvents();
-    }
+      const qs = params.toString();
+      if (!qs) {
+        return fetchEvents(token, false);
+      }
 
-    setEventsLoading(true);
-    setApiError("");
-    try {
-      const data = await apiRequest(`/api/events/search?${qs}`);
-      setEvents(data.events || []);
-    } catch (err) {
-      setApiError(err.message);
-    } finally {
-      setEventsLoading(false);
-    }
-  }, [fetchEvents]);
+      setEventsLoading(true);
+      setApiError("");
+      try {
+        const data = await apiRequest(`/api/events/search?${qs}`, { token });
+        setEvents(data.events || []);
+      } catch (err) {
+        setApiError(err.message);
+      } finally {
+        setEventsLoading(false);
+      }
+    },
+    [fetchEvents, token]
+  );
 
   const fetchBookings = useCallback(async (authToken) => {
     if (!authToken) {
@@ -82,8 +99,14 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (!token) {
+      return;
+    }
     let cancelled = false;
-    apiRequest("/api/events")
+    const includePast = activeTab === "admin" && user?.role === "ADMIN";
+    const path = includePast ? "/api/events?includePast=true" : "/api/events";
+
+    apiRequest(path, { token })
       .then((data) => {
         if (!cancelled) {
           setEvents(data.events || []);
@@ -100,10 +123,11 @@ function App() {
           setEventsLoading(false);
         }
       });
+
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [token, activeTab, user?.role]);
 
   useEffect(() => {
     if (activeTab !== "bookings" || !token) {
@@ -126,12 +150,14 @@ function App() {
           setBookingsLoading(false);
         }
       });
+
     return () => {
       cancelled = true;
     };
   }, [activeTab, token]);
 
   const handleAuthenticated = (newToken, newUser) => {
+    setEventsLoading(true);
     setToken(newToken);
     setUser(newUser);
     localStorage.setItem("tb_token", newToken);
@@ -141,6 +167,7 @@ function App() {
   const handleLogout = () => {
     setToken("");
     setUser(null);
+    setEvents([]);
     setBookings([]);
     setActiveTab("events");
     localStorage.removeItem("tb_token");
@@ -160,25 +187,28 @@ function App() {
                 Event Ticket Booking
               </h1>
               <p className="text-xs text-slate-400">
-                Browse events & book seats in real time
+                Browse upcoming events & book seats in real time
               </p>
             </div>
           </div>
 
-          <nav className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab("events")}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
-                activeTab === "events"
-                  ? "bg-indigo-600 text-white"
-                  : "text-slate-300 hover:bg-slate-800"
-              }`}
-            >
-              Events
-            </button>
+          {user && (
+            <nav className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setEventsLoading(true);
+                  setActiveTab("events");
+                }}
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
+                  activeTab === "events"
+                    ? "bg-indigo-600 text-white"
+                    : "text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                Events
+              </button>
 
-            {user && (
               <button
                 type="button"
                 onClick={() => {
@@ -193,23 +223,24 @@ function App() {
               >
                 My Bookings
               </button>
-            )}
 
-            {user?.role === "ADMIN" && (
-              <button
-                type="button"
-                onClick={() => setActiveTab("admin")}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
-                  activeTab === "admin"
-                    ? "bg-indigo-600 text-white"
-                    : "text-slate-300 hover:bg-slate-800"
-                }`}
-              >
-                Admin Panel
-              </button>
-            )}
+              {user.role === "ADMIN" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEventsLoading(true);
+                    setActiveTab("admin");
+                  }}
+                  className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
+                    activeTab === "admin"
+                      ? "bg-indigo-600 text-white"
+                      : "text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  Admin Panel
+                </button>
+              )}
 
-            {user ? (
               <div className="flex items-center gap-2 pl-2 border-l border-slate-800">
                 <span className="text-xs text-slate-300">
                   {user.name}{" "}
@@ -225,16 +256,8 @@ function App() {
                   Logout
                 </button>
               </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowAuthModal(true)}
-                className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-500 transition cursor-pointer"
-              >
-                Sign In
-              </button>
-            )}
-          </nav>
+            </nav>
+          )}
         </div>
       </header>
 
@@ -245,49 +268,66 @@ function App() {
           </div>
         )}
 
-        {activeTab === "events" && (
-          <EventsDashboard
-            events={events}
-            loading={eventsLoading}
-            user={user}
-            token={token}
-            onSearch={searchEvents}
-            onResetSearch={fetchEvents}
-            onBookingSuccess={() => {
-              fetchEvents();
-              if (token) fetchBookings(token);
-            }}
-            onRequireAuth={() => setShowAuthModal(true)}
-          />
-        )}
+        {!user || !token ? (
+          <section className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center py-6">
+            <div className="space-y-4">
+              <span className="inline-block rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-300">
+                Real-Time Seat Reservations
+              </span>
+              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white">
+                Discover upcoming concerts, conferences, sports, and theatre.
+              </h2>
+              <p className="text-sm text-slate-400 leading-relaxed">
+                Sign in or create an account to browse live upcoming events,
+                filter by category, venue, date, or price, and book seats with
+                instant confirmation.
+              </p>
+            </div>
+            <div className="flex justify-center lg:justify-end">
+              <AuthModal
+                inline
+                onAuthenticated={handleAuthenticated}
+              />
+            </div>
+          </section>
+        ) : (
+          <>
+            {activeTab === "events" && (
+              <EventsDashboard
+                events={events}
+                loading={eventsLoading}
+                token={token}
+                onSearch={searchEvents}
+                onResetSearch={() => fetchEvents(token, false)}
+                onBookingSuccess={() => {
+                  fetchEvents(token, false);
+                  fetchBookings(token);
+                }}
+              />
+            )}
 
-        {activeTab === "bookings" && user && (
-          <MyBookings
-            bookings={bookings}
-            loading={bookingsLoading}
-            token={token}
-            onUpdated={() => {
-              fetchBookings(token);
-              fetchEvents();
-            }}
-          />
-        )}
+            {activeTab === "bookings" && (
+              <MyBookings
+                bookings={bookings}
+                loading={bookingsLoading}
+                token={token}
+                onUpdated={() => {
+                  fetchBookings(token);
+                  fetchEvents(token, false);
+                }}
+              />
+            )}
 
-        {activeTab === "admin" && user?.role === "ADMIN" && (
-          <AdminPanel
-            events={events}
-            token={token}
-            onRefresh={fetchEvents}
-          />
+            {activeTab === "admin" && user.role === "ADMIN" && (
+              <AdminPanel
+                events={events}
+                token={token}
+                onRefresh={() => fetchEvents(token, true)}
+              />
+            )}
+          </>
         )}
       </main>
-
-      {showAuthModal && (
-        <AuthModal
-          onClose={() => setShowAuthModal(false)}
-          onAuthenticated={handleAuthenticated}
-        />
-      )}
     </div>
   );
 }
