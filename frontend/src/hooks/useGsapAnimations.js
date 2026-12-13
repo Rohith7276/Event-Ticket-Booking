@@ -46,56 +46,9 @@ export function useHeroReveal(scopeRef, enabled) {
   }, [scopeRef, enabled]);
 }
 
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
-
-function computeArrangeFromVars(slot, scopeEl, index, vh) {
-  const scopeRect = scopeEl.getBoundingClientRect();
-  const rect = slot.getBoundingClientRect();
-  const inInitialView =
-    rect.height === 0 ? true : rect.top < vh * 0.75 && rect.bottom > vh * 0.1;
-
-  if (scopeRect.width > 0 && rect.width > 0) {
-    const scopeCenterX = scopeRect.left + scopeRect.width / 2;
-    const cardCenterX = rect.left + rect.width / 2;
-    const xRatio = inInitialView ? 0.45 : 0.28;
-    const x = clamp((scopeCenterX - cardCenterX) * xRatio, -180, 180);
-    const y = inInitialView
-      ? clamp((scopeRect.top - rect.top) * 0.35 - 24, -140, -24)
-      : 48;
-    const rotation = clamp(-x * 0.03, -5, 5);
-    return {
-      inInitialView,
-      fromVars: {
-        x,
-        y,
-        scale: inInitialView ? 0.86 : 0.92,
-        rotation,
-        opacity: 0,
-      },
-    };
-  }
-
-  const colOffset = 1 - (index % 3);
-  const x = colOffset * 42;
-  const y = inInitialView ? -28 : 48;
-  const rotation = -colOffset * 3;
-  return {
-    inInitialView,
-    fromVars: {
-      x,
-      y,
-      scale: inInitialView ? 0.86 : 0.92,
-      rotation,
-      opacity: 0,
-    },
-  };
-}
-
 /**
- * Arranges fetched cards from a gathered origin into their final grid spots,
- * triggering below-fold cards at 3/4 viewport height and reversing when scrolled off.
+ * Smoothly reveals fetched cards upward from below into their grid spots,
+ * triggering below-fold cards at 3/4 viewport height and gently dimming when scrolled off.
  */
 export function useScrollReveal(
   scopeRef,
@@ -118,31 +71,24 @@ export function useScrollReveal(
         return;
       }
 
-      const vh = window.innerHeight || 768;
       const items = [];
-      for (let index = 0; index < slots.length; index += 1) {
-        const slot = slots[index];
+      for (const slot of slots) {
         const card = cardSelector ? slot.querySelector(cardSelector) : slot;
         if (!card) continue;
 
-        const { fromVars } = computeArrangeFromVars(
-          slot,
-          scopeRef.current,
-          index,
-          vh
-        );
-
         const tween = gsap
-          .fromTo(card, fromVars, {
-            x: 0,
-            y: 0,
-            scale: 1,
-            rotation: 0,
-            opacity: 1,
-            duration: 0.62,
-            ease: "power3.out",
-            paused: true,
-          })
+          .fromTo(
+            card,
+            { y: 28, scale: 0.97, opacity: 0.25 },
+            {
+              y: 0,
+              scale: 1,
+              opacity: 1,
+              duration: 0.45,
+              ease: "power3.out",
+              paused: true,
+            }
+          )
           .progress(0);
 
         const trigger = ScrollTrigger.create({
@@ -172,7 +118,7 @@ export function useScrollReveal(
               : rect.top < currentVh * 0.75 && rect.bottom > currentVh * 0.1;
 
           if (inInitialView) {
-            const staggerDelay = (inViewIndex % 6) * 0.06;
+            const staggerDelay = (inViewIndex % 6) * 0.05;
             inViewIndex += 1;
             tween.eventCallback("onComplete", () => {
               tween.delay(0);
