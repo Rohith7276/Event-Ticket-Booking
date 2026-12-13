@@ -268,6 +268,33 @@ export async function seedDatabase() {
       ]
     );
   }
+
+  await pool.query(
+    `UPDATE events
+     SET
+       description = CASE
+         WHEN TRIM(COALESCE(description, '')) = ''
+           THEN 'Experience ' || name || ' live at ' || venue || ' (' || category || '). Reserve your seats now for instant ticket confirmation.'
+         ELSE description
+       END,
+       image_url = CASE
+         WHEN NULLIF(TRIM(COALESCE(image_url, '')), '') IS NULL THEN
+           CASE
+             WHEN LOWER(category) IN ('concert', 'music') THEN '/banners/concert.svg'
+             WHEN LOWER(category) = 'conference' THEN '/banners/conference.svg'
+             WHEN LOWER(category) = 'sports' THEN '/banners/sports.svg'
+             WHEN LOWER(category) IN ('theatre', 'theater') THEN '/banners/theatre.svg'
+             ELSE '/banners/default.svg'
+           END
+         ELSE image_url
+       END,
+       organizer = COALESCE(NULLIF(TRIM(organizer), ''), 'Event Ticket Booking Official'),
+       duration_minutes = COALESCE(duration_minutes, 120)
+     WHERE TRIM(COALESCE(description, '')) = ''
+        OR NULLIF(TRIM(COALESCE(image_url, '')), '') IS NULL
+        OR NULLIF(TRIM(COALESCE(organizer, '')), '') IS NULL
+        OR duration_minutes IS NULL`
+  );
 }
 
 const isDirectRun =
