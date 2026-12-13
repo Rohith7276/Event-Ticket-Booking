@@ -183,7 +183,7 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F7F2] bg-[radial-gradient(circle_at_top_right,rgba(187,51,51,0.07),transparent_50%)] text-[#1F1A17]">
+    <div className="min-h-screen bg-[#F8F7F2] bg-[radial-gradient(circle_at_top_right,rgba(187,51,51,0.03),transparent_55%)] text-[#1F1A17]">
       <header className="border-b border-[#E6E1D6] bg-white/90 backdrop-blur sticky top-0 z-30 shadow-xs">
         <div className="mx-auto max-w-6xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">

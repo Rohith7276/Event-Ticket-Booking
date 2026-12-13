@@ -19,14 +19,12 @@
 .ticket-ad-banner {
   display: flex;
   align-items: center;
-  background-color: #F8F7F2;
+  background-color: #FFFFFF;
+  border: 1px solid #E6E1D6;
   border-left: 12px solid #C82323;
   border-radius: 22px;
   padding: 32px 38px;
-  box-shadow: 0 6px 20px rgba(30, 30, 30, 0.06);
-  border-top: 1px solid rgba(30, 30, 30, 0.05);
-  border-right: 1px solid rgba(30, 30, 30, 0.05);
-  border-bottom: 1px solid rgba(30, 30, 30, 0.05);
+  box-shadow: 0 6px 20px rgba(30, 30, 30, 0.04);
   position: relative;
   overflow: hidden;
   gap: 32px;
@@ -40,12 +38,13 @@
   width: 240px;
   height: 240px;
   border-radius: 50%;
-  background: rgba(200, 35, 35, 0.06);
+  background: rgba(200, 35, 35, 0.03);
   pointer-events: none;
 }
 
 .logo-backdrop {
-  background: rgba(200, 35, 35, 0.05);
+  background: #FAF8F3;
+  border: 1px solid #EFECE3;
   padding: 16px;
   border-radius: 16px;
   display: flex;
@@ -129,11 +128,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #F8F7F2;
+  background-color: #FFFFFF;
   border-radius: 20px;
   padding: 20px 26px;
-  box-shadow: 0 6px 20px rgba(30, 30, 30, 0.06);
-  border: 1px solid rgba(30, 30, 30, 0.06);
+  box-shadow: 0 6px 20px rgba(30, 30, 30, 0.04);
+  border: 1px solid #E6E1D6;
   position: relative;
   overflow: hidden;
   transition: transform 0.15s ease, box-shadow 0.15s ease;

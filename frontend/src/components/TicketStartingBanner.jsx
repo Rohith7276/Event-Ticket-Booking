@@ -18,7 +18,7 @@ export default function TicketStartingBanner({
             >
               <path
                 d="M 10,10 H 180 V 42 A 20,20 0 0,0 180,82 V 114 H 10 V 82 A 20,20 0 0,0 10,42 Z"
-                fill="#F8F7F2"
+                fill="#FFFFFF"
                 stroke="#C82323"
                 strokeWidth="7"
                 strokeLinejoin="round"
