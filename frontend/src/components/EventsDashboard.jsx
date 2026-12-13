@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { apiRequest } from "../api/client.js";
 import { usePanelEntrance, useStaggerReveal } from "../hooks/useGsapAnimations.js";
-import { formatCurrency, isEventStarted } from "../utils/format.js";
+import { useTicketBooking } from "../hooks/useTicketBooking.js";
+import { isEventStarted } from "../utils/format.js";
 import EventCard from "./EventCard.jsx";
 
 const QUICK_CATEGORIES = ["All", "Concert", "Conference", "Sports", "Theatre"];
@@ -23,10 +23,14 @@ export default function EventsDashboard({
   const [maxPrice, setMaxPrice] = useState("");
   const [showFilters, setShowFilters] = useState(false);
 
-  const [ticketCounts, setTicketCounts] = useState({});
-  const [statusMessage, setStatusMessage] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
-  const [bookingEventId, setBookingEventId] = useState(null);
+  const {
+    ticketCounts,
+    setTicketCount,
+    bookingEventId,
+    statusMessage,
+    errorMessage,
+    handleBook,
+  } = useTicketBooking(token, onBookingSuccess);
 
   const gridRef = useRef(null);
   const filterModalRef = useRef(null);
@@ -76,31 +80,6 @@ export default function EventsDashboard({
     setMaxPrice("");
     setShowFilters(false);
     onResetSearch();
-  };
-
-  const handleBook = async (eventId) => {
-    const tickets = Number(ticketCounts[eventId] || 1);
-    setBookingEventId(eventId);
-    setStatusMessage("");
-    setErrorMessage("");
-
-    try {
-      const res = await apiRequest(`/api/events/${eventId}/book`, {
-        method: "POST",
-        token,
-        body: { tickets },
-      });
-      setStatusMessage(
-        `Booking confirmed for ${res.booking.tickets} ticket(s)! Total: ${formatCurrency(
-          res.booking.total_price
-        )}`
-      );
-      onBookingSuccess();
-    } catch (err) {
-      setErrorMessage(err.message);
-    } finally {
-      setBookingEventId(null);
-    }
   };
 
   const activeAdvancedFilterCount = [
@@ -414,12 +393,7 @@ export default function EventsDashboard({
               key={event.id}
               event={event}
               ticketCount={ticketCounts[event.id] ?? 1}
-              onCountChange={(nextCount) =>
-                setTicketCounts((prev) => ({
-                  ...prev,
-                  [event.id]: nextCount,
-                }))
-              }
+              onCountChange={(nextCount) => setTicketCount(event.id, nextCount)}
               isBooking={bookingEventId === event.id}
               onBook={() => handleBook(event.id)}
             />

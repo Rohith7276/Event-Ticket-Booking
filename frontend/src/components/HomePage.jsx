@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
-import { apiRequest } from "../api/client.js";
+import { useRef } from "react";
 import { useStaggerReveal } from "../hooks/useGsapAnimations.js";
+import { useTicketBooking } from "../hooks/useTicketBooking.js";
 import {
   formatCurrency,
   formatEventDate,
@@ -16,12 +16,15 @@ export default function HomePage({
   onNavigate,
   onBookingSuccess,
 }) {
-  const [ticketCounts, setTicketCounts] = useState({});
-  const [bookingEventId, setBookingEventId] = useState(null);
-  const [statusMessage, setStatusMessage] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
-
   const featuredGridRef = useRef(null);
+  const {
+    ticketCounts,
+    setTicketCount,
+    bookingEventId,
+    statusMessage,
+    errorMessage,
+    handleBook,
+  } = useTicketBooking(token, onBookingSuccess);
 
   const upcomingEvents = events.filter((e) => !isEventStarted(e.date_time));
   const totalOpenSeats = events.reduce(
@@ -42,30 +45,6 @@ export default function HomePage({
     ".event-card",
     loading ? "" : featuredEvents.map((e) => e.id).join(",")
   );
-
-  const handleBook = async (eventId) => {
-    const tickets = Number(ticketCounts[eventId] || 1);
-    setBookingEventId(eventId);
-    setStatusMessage("");
-    setErrorMessage("");
-    try {
-      const res = await apiRequest(`/api/events/${eventId}/book`, {
-        method: "POST",
-        token,
-        body: { tickets },
-      });
-      setStatusMessage(
-        `Booking confirmed for ${res.booking.tickets} ticket(s)! Total: ${formatCurrency(
-          res.booking.total_price
-        )}`
-      );
-      onBookingSuccess();
-    } catch (err) {
-      setErrorMessage(err.message);
-    } finally {
-      setBookingEventId(null);
-    }
-  };
 
   return (
     <section className="space-y-10">
@@ -225,12 +204,7 @@ export default function HomePage({
                 key={event.id}
                 event={event}
                 ticketCount={ticketCounts[event.id] ?? 1}
-                onCountChange={(nextCount) =>
-                  setTicketCounts((prev) => ({
-                    ...prev,
-                    [event.id]: nextCount,
-                  }))
-                }
+                onCountChange={(nextCount) => setTicketCount(event.id, nextCount)}
                 isBooking={bookingEventId === event.id}
                 onBook={() => handleBook(event.id)}
               />
