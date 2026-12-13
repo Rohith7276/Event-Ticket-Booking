@@ -153,7 +153,12 @@ describe("Ticket Booking System Frontend", () => {
 
     expect(await screen.findByText("Tech Summit")).toBeInTheDocument();
     expect(screen.getByText(/₹50\.00 \/ ticket/)).toBeInTheDocument();
-    expect(screen.getByText(/upcoming events/i)).toBeInTheDocument();
+    expect(screen.getByText(/^upcoming events$/i)).toBeInTheDocument();
+
+    const bookButtons = screen.getAllByRole("button", { name: /^book$/i });
+    expect(bookButtons[0]).toBeEnabled();
+    expect(bookButtons[1]).toBeDisabled();
+    expect(bookButtons[2]).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: /^concert$/i }));
     await waitFor(() => {
@@ -162,11 +167,6 @@ describe("Ticket Booking System Frontend", () => {
         expect.any(Object)
       );
     });
-
-    const bookButtons = screen.getAllByRole("button", { name: /^book$/i });
-    expect(bookButtons[0]).toBeEnabled();
-    expect(bookButtons[1]).toBeDisabled();
-    expect(bookButtons[2]).toBeDisabled();
 
     const searchInput = screen.getByPlaceholderText(/search events/i);
     fireEvent.change(searchInput, { target: { value: "Summit" } });

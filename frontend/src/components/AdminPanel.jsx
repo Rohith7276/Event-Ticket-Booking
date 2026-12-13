@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { apiRequest } from "../api/client.js";
+import { usePanelEntrance } from "../hooks/useGsapAnimations.js";
 import { formatCurrency, formatEventDate } from "../utils/format.js";
 
 const initialEventForm = {
@@ -29,6 +30,9 @@ export default function AdminPanel({ events, token, onRefresh }) {
   const [seatsToAdd, setSeatsToAdd] = useState(10);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
+  const editPanelRef = useRef(null);
+
+  usePanelEntrance(editPanelRef, editingId);
 
   const handleCreateEvent = async (e) => {
     e.preventDefault();
@@ -267,6 +271,7 @@ export default function AdminPanel({ events, token, onRefresh }) {
 
       {editingId && (
         <form
+          ref={editPanelRef}
           onSubmit={handleUpdateEvent}
           className="rounded-2xl border border-[#BB3333]/40 bg-white p-5 shadow-sm space-y-4"
         >

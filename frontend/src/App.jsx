@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiRequest } from "./api/client.js";
 import ticketLogo from "./assets/ticket-logo.png";
+import { useHeroReveal, usePanelEntrance } from "./hooks/useGsapAnimations.js";
 import AuthModal from "./components/AuthModal.jsx";
 import EventsDashboard from "./components/EventsDashboard.jsx";
 import MyBookings from "./components/MyBookings.jsx";
@@ -28,6 +29,12 @@ function App() {
   const [bookings, setBookings] = useState([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [apiError, setApiError] = useState("");
+
+  const heroRef = useRef(null);
+  const tabPanelRef = useRef(null);
+
+  useHeroReveal(heroRef, !user || !token);
+  usePanelEntrance(tabPanelRef, user && token ? activeTab : null);
 
   const fetchEvents = useCallback(
     async (authToken = token, includePast = false) => {
@@ -176,8 +183,8 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F7F2] text-[#1F1A17]">
-      <header className="border-b border-[#E6E1D6] bg-white/90 backdrop-blur sticky top-0 z-30">
+    <div className="min-h-screen bg-[#F8F7F2] bg-[radial-gradient(circle_at_top_right,rgba(187,51,51,0.07),transparent_50%)] text-[#1F1A17]">
+      <header className="border-b border-[#E6E1D6] bg-white/90 backdrop-blur sticky top-0 z-30 shadow-xs">
         <div className="mx-auto max-w-6xl px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <img
@@ -203,7 +210,7 @@ function App() {
                   setEventsLoading(true);
                   setActiveTab("events");
                 }}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
+                className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition cursor-pointer ${
                   activeTab === "events"
                     ? "bg-[#BB3333] text-white shadow-sm"
                     : "text-[#524A44] hover:bg-[#EFECE3] hover:text-[#1F1A17]"
@@ -218,7 +225,7 @@ function App() {
                   setBookingsLoading(true);
                   setActiveTab("bookings");
                 }}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
+                className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition cursor-pointer ${
                   activeTab === "bookings"
                     ? "bg-[#BB3333] text-white shadow-sm"
                     : "text-[#524A44] hover:bg-[#EFECE3] hover:text-[#1F1A17]"
@@ -234,7 +241,7 @@ function App() {
                     setEventsLoading(true);
                     setActiveTab("admin");
                   }}
-                  className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
+                  className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition cursor-pointer ${
                     activeTab === "admin"
                       ? "bg-[#BB3333] text-white shadow-sm"
                       : "text-[#524A44] hover:bg-[#EFECE3] hover:text-[#1F1A17]"
@@ -272,26 +279,59 @@ function App() {
         )}
 
         {!user || !token ? (
-          <section className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center py-6">
-            <div className="space-y-4">
-              <span className="inline-block rounded-full border border-[#BB3333]/30 bg-[#BB3333]/10 px-3 py-1 text-xs font-semibold text-[#BB3333]">
+          <section
+            ref={heroRef}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center py-6"
+          >
+            <div className="lg:col-span-7 space-y-6">
+              <span className="hero-reveal inline-flex items-center gap-2 rounded-full border border-[#BB3333]/30 bg-[#BB3333]/10 px-3.5 py-1 text-xs font-semibold text-[#BB3333]">
+                <span className="h-2 w-2 rounded-full bg-[#BB3333]" />
                 Real-Time Seat Reservations
               </span>
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-[#1F1A17]">
-                Discover upcoming concerts, conferences, sports, and theatre.
+              <h2 className="hero-reveal text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1F1A17] leading-tight">
+                Discover concerts, conferences, sports, and live theatre.
               </h2>
-              <p className="text-sm text-[#524A44] leading-relaxed">
+              <p className="hero-reveal text-base text-[#524A44] leading-relaxed max-w-xl">
                 Sign in or create an account to browse live upcoming events,
-                filter by category, venue, date, or price, and book seats with
-                instant confirmation.
+                filter by category, venue, date, or price in ₹, and reserve
+                seats with instant confirmation.
               </p>
+
+              <div className="hero-reveal hero-ticket-float relative max-w-md rounded-2xl border border-[#E6E1D6] bg-white p-5 shadow-md">
+                <div className="flex items-center justify-between gap-4 pb-3 border-b border-dashed border-[#D8D0C2]">
+                  <div className="flex items-center gap-2.5">
+                    <img
+                      src={ticketLogo}
+                      alt=""
+                      className="h-6 w-auto object-contain"
+                    />
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#BB3333]">
+                      Instant Pass
+                    </span>
+                  </div>
+                  <span className="text-xs font-mono text-[#6E655E]">
+                    NO FEES • LIVE SEATS
+                  </span>
+                </div>
+                <div className="pt-3 flex flex-wrap gap-2 text-xs font-medium text-[#524A44]">
+                  {["Concert", "Conference", "Sports", "Theatre"].map((tag) => (
+                    <span
+                      key={tag}
+                      className="rounded-full bg-[#F8F7F2] border border-[#E6E1D6] px-2.5 py-1"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
             </div>
-            <div className="flex justify-center lg:justify-end">
+
+            <div className="hero-reveal lg:col-span-5 flex justify-center lg:justify-end">
               <AuthModal inline onAuthenticated={handleAuthenticated} />
             </div>
           </section>
         ) : (
-          <>
+          <div ref={tabPanelRef}>
             {activeTab === "events" && (
               <EventsDashboard
                 events={events}
@@ -325,7 +365,7 @@ function App() {
                 onRefresh={() => fetchEvents(token, true)}
               />
             )}
-          </>
+          </div>
         )}
       </main>
     </div>
