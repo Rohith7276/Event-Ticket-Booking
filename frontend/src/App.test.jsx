@@ -1705,4 +1705,16 @@ describe("Ticket Booking System Frontend", () => {
     ).toBeInTheDocument();
     expect(screen.getByTestId("home-bg-spice")).toBeInTheDocument();
   });
+
+  it("applies editorial-dot-bg across the entire full-window wrapper without nested duplicates", () => {
+    const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+    expect(css).toMatch(/\.editorial-dot-bg\s*\{[^}]*background-attachment:\s*fixed/s);
+
+    vi.stubGlobal("fetch", vi.fn(() => mockJsonResponse({ events: [] })));
+    render(<App />);
+
+    const dotLayers = [...document.querySelectorAll(".editorial-dot-bg")];
+    expect(dotLayers).toHaveLength(1);
+    expect(dotLayers[0].className).toContain("min-h-screen");
+  });
 });
