@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import App from "./App.jsx";
+import EventsDashboard from "./components/EventsDashboard.jsx";
 import { buildApiUrl, getDefaultApiBaseUrl } from "./api/client.js";
 import { formatCurrency, formatEventDate } from "./utils/format.js";
 import { THEME_STORAGE_KEY, normalizeTheme } from "./utils/theme.js";
@@ -232,10 +233,26 @@ describe("Ticket Booking System Frontend", () => {
       screen.queryByLabelText(/tickets for sold out gala/i)
     ).not.toBeInTheDocument();
 
+    const scrollToSpy = vi.spyOn(window, "scrollTo");
     fireEvent.click(screen.getByRole("button", { name: /explore all events/i }));
 
     expect(await screen.findByRole("heading", { name: /browse events/i })).toBeInTheDocument();
     expect(screen.queryByText(/live experiences, starting from/i)).not.toBeInTheDocument();
+    expect(scrollToSpy).toHaveBeenCalledWith(0, 0);
+
+    await waitFor(() => {
+      const eventTriggers = ScrollTrigger.getAll().filter(
+        (st) =>
+          st.vars?.start === "top 75%" &&
+          st.vars?.end === "bottom 10%" &&
+          typeof st.vars?.onEnter === "function" &&
+          typeof st.vars?.onLeave === "function" &&
+          typeof st.vars?.onEnterBack === "function" &&
+          typeof st.vars?.onLeaveBack === "function" &&
+          st.trigger?.classList?.contains("ticket-slot")
+      );
+      expect(eventTriggers.length).toBe(sampleEvents.length);
+    });
 
     fireEvent.click(screen.getByRole("button", { name: /^concert$/i }));
     await waitFor(() => {
@@ -344,5 +361,56 @@ describe("Ticket Booking System Frontend", () => {
         expect.objectContaining({ method: "POST" })
       );
     });
+  });
+
+  it("hides below-viewport EventsDashboard cards at frame 0 until scrolled to 3/4 viewport height", async () => {
+    const originalGetRect = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () {
+      if (this.classList?.contains("ticket-slot")) {
+        const heading = this.querySelector("h3")?.textContent || "";
+        if (heading.includes("Sold Out Gala")) {
+          return {
+            top: 900,
+            bottom: 1120,
+            left: 0,
+            right: 300,
+            width: 300,
+            height: 220,
+          };
+        }
+        return {
+          top: 250,
+          bottom: 470,
+          left: 0,
+          right: 300,
+          width: 300,
+          height: 220,
+        };
+      }
+      return originalGetRect.call(this);
+    };
+
+    try {
+      render(
+        <EventsDashboard
+          events={[sampleEvents[0], sampleEvents[2]]}
+          loading={false}
+          token="jwt-token-user"
+          onSearch={vi.fn()}
+          onResetSearch={vi.fn()}
+          onBookingSuccess={vi.fn()}
+        />
+      );
+
+      const cards = [...document.querySelectorAll(".event-card")];
+      expect(cards).toHaveLength(2);
+      expect(cards[1].style.opacity).toBe("0");
+
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      expect(cards[1].style.opacity).toBe("0");
+    } finally {
+      Element.prototype.getBoundingClientRect = originalGetRect;
+    }
   });
 });
