@@ -684,4 +684,42 @@ describe("Ticket Booking System Frontend", () => {
       window.matchMedia = originalMatchMedia;
     }
   });
+
+  it("zooms and tilts ticket on hover and extends background showcase ticket once zoomed in", async () => {
+    render(
+      <EventsDashboard
+        events={[sampleEvents[0]]}
+        loading={false}
+        token="jwt-token-user"
+        onSearch={vi.fn()}
+        onResetSearch={vi.fn()}
+        onBookingSuccess={vi.fn()}
+      />
+    );
+
+    const slot = document.querySelector(".ticket-slot");
+    const tiltLayer = slot.querySelector(".ticket-tilt-layer");
+    expect(tiltLayer).not.toBeNull();
+    expect(document.querySelector(".ticket-showcase-stub")).toBeNull();
+
+    fireEvent.mouseEnter(slot);
+    fireEvent.mouseMove(slot, { clientX: 220, clientY: 60 });
+
+    const zoomTweens = gsap.getTweensOf(tiltLayer);
+    expect(zoomTweens.length).toBeGreaterThan(0);
+    expect(zoomTweens.some((tw) => Number(tw.vars?.scale) > 1)).toBe(true);
+
+    await waitFor(() => {
+      const stub = slot.querySelector(".ticket-showcase-stub");
+      expect(stub).toBeInTheDocument();
+      expect(stub).toHaveTextContent(/showcase pass/i);
+      expect(stub).toHaveTextContent(/cloudbuilders india/i);
+      expect(stub).toHaveTextContent(/2h 30m/i);
+    });
+
+    fireEvent.mouseLeave(slot);
+    await waitFor(() => {
+      expect(slot.querySelector(".ticket-showcase-stub")).toBeNull();
+    });
+  });
 });
