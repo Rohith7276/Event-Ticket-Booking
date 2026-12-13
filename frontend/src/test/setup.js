@@ -7,4 +7,7 @@ window.scrollTo = () => {};
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  delete document.documentElement.dataset.theme;
+  document.documentElement.classList.remove("dark");
+  document.documentElement.style.colorScheme = "";
 });

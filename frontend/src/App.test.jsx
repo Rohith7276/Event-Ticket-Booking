@@ -4,6 +4,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import App from "./App.jsx";
 import { buildApiUrl, getDefaultApiBaseUrl } from "./api/client.js";
 import { formatCurrency, formatEventDate } from "./utils/format.js";
+import { THEME_STORAGE_KEY, normalizeTheme } from "./utils/theme.js";
 
 function mockJsonResponse(data, ok = true, status = 200) {
   return Promise.resolve({
@@ -88,6 +89,52 @@ describe("Ticket Booking System Frontend", () => {
     expect(screen.getByLabelText(/event ticket booking logo/i)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /sign in/i })).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("supports only dark and light themes with toggle and localStorage persistence", () => {
+    expect(normalizeTheme("dark")).toBe("dark");
+    expect(normalizeTheme("light")).toBe("light");
+    expect(normalizeTheme("system")).toBe("light");
+    expect(normalizeTheme("auto")).toBe("light");
+    expect(normalizeTheme(null)).toBe("light");
+
+    localStorage.setItem(THEME_STORAGE_KEY, "system");
+    vi.stubGlobal("fetch", vi.fn(() => mockJsonResponse({ events: [] })));
+
+    const { unmount } = render(<App />);
+
+    const themeGroup = screen.getByRole("group", { name: /theme/i });
+    const lightBtn = screen.getByRole("button", { name: /light theme/i });
+    const darkBtn = screen.getByRole("button", { name: /dark theme/i });
+
+    expect(themeGroup.querySelectorAll("button")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /system/i })).not.toBeInTheDocument();
+    expect(lightBtn).toHaveAttribute("aria-pressed", "true");
+    expect(darkBtn).toHaveAttribute("aria-pressed", "false");
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+
+    fireEvent.click(darkBtn);
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("dark");
+    expect(darkBtn).toHaveAttribute("aria-pressed", "true");
+    expect(lightBtn).toHaveAttribute("aria-pressed", "false");
+
+    unmount();
+    render(<App />);
+
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(screen.getByRole("button", { name: /dark theme/i })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /light theme/i }));
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light");
   });
 
   it("renders 3-zone navbar, Home landing route, Events catalog route, sold-out card state, and My Bookings cancel", async () => {
