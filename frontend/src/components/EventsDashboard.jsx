@@ -103,7 +103,7 @@ export default function EventsDashboard({
   );
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-6 pb-20">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
           Browse Events

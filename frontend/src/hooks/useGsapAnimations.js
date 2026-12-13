@@ -69,6 +69,7 @@ export function useScrollReveal(
     }
 
     let rafId;
+    let resizeObserver;
     const ctx = gsap.context(() => {
       const slots = gsap.utils.toArray(
         scopeRef.current.querySelectorAll(slotSelector)
@@ -82,20 +83,22 @@ export function useScrollReveal(
         const card = cardSelector ? slot.querySelector(cardSelector) : slot;
         if (!card) continue;
 
-        const tween = gsap.fromTo(
-          card,
-          { y: 36, opacity: 0, scale: 0.95 },
-          {
-            y: 0,
-            opacity: 1,
-            scale: 1,
-            duration: 0.5,
-            ease: "power3.out",
-            paused: true,
-          }
-        );
+        const tween = gsap
+          .fromTo(
+            card,
+            { y: 36, opacity: 0, scale: 0.95 },
+            {
+              y: 0,
+              opacity: 1,
+              scale: 1,
+              duration: 0.5,
+              ease: "power3.out",
+              paused: true,
+            }
+          )
+          .progress(0);
 
-        ScrollTrigger.create({
+        const trigger = ScrollTrigger.create({
           trigger: slot,
           start: "top 75%",
           end: "bottom 10%",
@@ -106,7 +109,7 @@ export function useScrollReveal(
           onLeaveBack: () => tween.delay(0).reverse(),
         });
 
-        items.push({ slot, tween });
+        items.push({ slot, tween, trigger });
       }
 
       rafId = requestAnimationFrame(() => {
@@ -114,7 +117,7 @@ export function useScrollReveal(
         const vh = window.innerHeight || 768;
         let inViewIndex = 0;
 
-        for (const { slot, tween } of items) {
+        for (const { slot, tween, trigger } of items) {
           const rect = slot.getBoundingClientRect();
           const inInitialView =
             rect.height === 0
@@ -128,14 +131,31 @@ export function useScrollReveal(
               tween.delay(0);
             });
             tween.delay(staggerDelay).play(0);
+          } else if (!trigger.isActive) {
+            tween.pause(0);
           }
         }
       });
+
+      if (typeof ResizeObserver === "function") {
+        let initialObservation = true;
+        resizeObserver = new ResizeObserver(() => {
+          if (initialObservation) {
+            initialObservation = false;
+            return;
+          }
+          ScrollTrigger.refresh();
+        });
+        resizeObserver.observe(scopeRef.current);
+      }
     }, scopeRef);
 
     return () => {
       if (rafId !== undefined) {
         cancelAnimationFrame(rafId);
+      }
+      if (resizeObserver) {
+        resizeObserver.disconnect();
       }
       ctx.revert();
     };

@@ -73,8 +73,11 @@ function App() {
       if (target === "/bookings") {
         setBookingsLoading(true);
       }
-      if (typeof window !== "undefined" && window.location.pathname !== target) {
-        window.history.pushState({}, "", target);
+      if (typeof window !== "undefined") {
+        if (window.location.pathname !== target) {
+          window.history.pushState({}, "", target);
+        }
+        window.scrollTo?.(0, 0);
       }
       setCurrentPath(target);
     },
