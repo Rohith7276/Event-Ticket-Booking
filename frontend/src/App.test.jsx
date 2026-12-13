@@ -781,4 +781,91 @@ describe("Ticket Booking System Frontend", () => {
     expect(heroHeadline).toHaveClass("font-anton");
     expect(heroSubtitle).toHaveClass("font-instrument-serif");
   });
+
+  it("preserves active category and search filters in Events tab after booking a ticket", async () => {
+    const theatreEvent = {
+      id: "evt-theatre-1",
+      event_code: "EVT-TH-1",
+      name: "Midnight Comedy Gala",
+      venue: "Prithvi Theatre",
+      category: "Theatre",
+      date_time: daysFromNow(8),
+      ticket_price: "399.00",
+      seats_available: 60,
+    };
+
+    const allEvents = [sampleEvents[0], theatreEvent];
+
+    const fetchMock = vi.fn((url, options = {}) => {
+      if (url.includes("/api/events/evt-theatre-1/book") && options.method === "POST") {
+        return mockJsonResponse(
+          {
+            booking: {
+              id: "bk-th-1",
+              tickets: 1,
+              total_price: "399.00",
+              status: "CONFIRMED",
+            },
+          },
+          true,
+          201
+        );
+      }
+      if (url.includes("/api/events/search") && url.includes("category=Theatre")) {
+        return mockJsonResponse({
+          events: [{ ...theatreEvent, seats_available: 59 }],
+        });
+      }
+      if (url.includes("/api/events")) {
+        return mockJsonResponse({ events: allEvents });
+      }
+      if (url.includes("/api/bookings/me")) {
+        return mockJsonResponse({ bookings: [] });
+      }
+      return mockJsonResponse({});
+    });
+
+    localStorage.setItem("tb_token", "jwt-token-user");
+    localStorage.setItem(
+      "tb_user",
+      JSON.stringify({ id: "u-1", name: "Rohith", email: "r@example.com", role: "USER" })
+    );
+    window.history.pushState({}, "", "/events");
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Tech Summit" })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^theatre$/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("heading", { name: "Tech Summit" })
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "Midnight Comedy Gala" })
+      ).toBeInTheDocument();
+    });
+
+    fetchMock.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: /^book$/i }));
+
+    expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/events/search?category=Theatre"),
+        expect.any(Object)
+      );
+    });
+    expect(
+      screen.queryByRole("heading", { name: "Tech Summit" })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Midnight Comedy Gala" })
+    ).toBeInTheDocument();
+  });
 });
