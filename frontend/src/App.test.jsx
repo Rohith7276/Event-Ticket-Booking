@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import gsap from "gsap";
@@ -737,5 +739,15 @@ describe("Ticket Booking System Frontend", () => {
     await waitFor(() => {
       expect(slot.querySelector(".ticket-showcase-stub")).toBeNull();
     });
+  });
+
+  it("styles scrollbar with brand crimson thumb, background-blended track, minimal roundness, and no arrows", () => {
+    const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+
+    expect(css).toMatch(/scrollbar-color:\s*var\(--accent\)\s+var\(--bg-page\)/);
+    expect(css).toMatch(/::-webkit-scrollbar-track\s*\{[^}]*background:\s*transparent/s);
+    expect(css).toMatch(/::-webkit-scrollbar-thumb\s*\{[^}]*background-color:\s*var\(--accent\)/s);
+    expect(css).toMatch(/::-webkit-scrollbar-thumb\s*\{[^}]*border-radius:\s*[234]px/s);
+    expect(css).toMatch(/::-webkit-scrollbar-button[^{]*\{[^}]*display:\s*none/s);
   });
 });
