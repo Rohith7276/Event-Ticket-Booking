@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import App from "./App.jsx";
 import EventsDashboard from "./components/EventsDashboard.jsx";
@@ -532,5 +533,52 @@ describe("Ticket Booking System Frontend", () => {
     ).toHaveAttribute("src", "/banners/theatre.svg");
     const soldOutButtons = screen.getAllByRole("button", { name: /^sold out$/i });
     expect(soldOutButtons.every((btn) => btn.disabled)).toBe(true);
+  });
+
+  it("triggers GSAP card-to-spot arrangement animation when fetched event data finishes loading", async () => {
+    const { rerender } = render(
+      <EventsDashboard
+        events={[]}
+        loading={true}
+        token="jwt-token-user"
+        onSearch={vi.fn()}
+        onResetSearch={vi.fn()}
+        onBookingSuccess={vi.fn()}
+      />
+    );
+
+    expect(document.querySelectorAll(".event-card")).toHaveLength(0);
+
+    rerender(
+      <EventsDashboard
+        events={sampleEvents}
+        loading={false}
+        token="jwt-token-user"
+        onSearch={vi.fn()}
+        onResetSearch={vi.fn()}
+        onBookingSuccess={vi.fn()}
+      />
+    );
+
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    const cards = [...document.querySelectorAll(".event-card")];
+    expect(cards).toHaveLength(3);
+
+    const firstCardTweens = gsap.getTweensOf(cards[0]);
+    const thirdCardTweens = gsap.getTweensOf(cards[2]);
+    expect(firstCardTweens.length).toBeGreaterThan(0);
+    expect(thirdCardTweens.length).toBeGreaterThan(0);
+
+    expect(firstCardTweens[0].vars).toMatchObject({
+      x: 0,
+      y: 0,
+      scale: 1,
+      rotation: 0,
+      opacity: 1,
+    });
+    expect(firstCardTweens[0].vars.startAt?.x).not.toBe(0);
+    expect(thirdCardTweens[0].vars.startAt?.x).not.toBe(0);
+    expect(firstCardTweens[0].vars.startAt?.rotation).not.toBe(0);
   });
 });
