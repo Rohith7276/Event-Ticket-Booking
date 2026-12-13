@@ -40,7 +40,7 @@ A full-stack Event Ticket Booking System built using **Test-Driven Development (
 │   ├── src/
 │   │   ├── config/db.js        # PostgreSQL pool & isolated test schema support
 │   │   ├── controllers/        # authController, eventController, bookingController
-│   │   ├── db/                 # schema.sql & init.js migration script
+│   │   ├── db/                 # schema.sql, init.js, and idempotent seed.js
 │   │   ├── middleware/         # JWT authenticate & requireAdmin
 │   │   ├── routes/             # authRoutes, eventRoutes, bookingRoutes
 │   │   ├── services/           # Business logic & transactional queries
@@ -67,14 +67,29 @@ A full-stack Event Ticket Booking System built using **Test-Driven Development (
 
 1. Copy `backend/.env.example` to `backend/.env` and configure your PostgreSQL credentials (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL`, `JWT_SECRET`, `CORS_ORIGIN`, `PORT`).
 2. Copy `backend/.env.test.example` to `backend/.env.test` (`DB_SCHEMA=test_suite`, `JWT_SECRET=test-jwt-secret-key`) so automated tests run in an isolated PostgreSQL schema without touching production data.
-3. Install dependencies, initialize the database schema, and start the dev server:
+3. Install dependencies, initialize the database schema, seed demo data, and start the dev server:
 
 ```bash
 cd backend
 npm install
 npm run db:init
+npm run seed
 npm run dev
 ```
+
+## Demo Accounts & Seed Data
+
+Running `npm run seed` (`backend/src/db/seed.js`) idempotently inserts demo accounts and sample events (`ON CONFLICT DO NOTHING` on email and `event_code`):
+
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| `ADMIN` | `admin@ticketbooking.demo` | `AdminPass123!` |
+| `USER` | `user@ticketbooking.demo` | `UserPass123!` |
+
+Seeded sample events include:
+- **4 Upcoming Bookable Events** across `Concert` (`EVT-CONCERT-01`), `Conference` (`EVT-CONF-01`), `Sports` (`EVT-SPORTS-01`), and `Theatre` (`EVT-THEATRE-01`) with varied venues, future dates, and ticket prices.
+- **1 Upcoming Sold-Out Event** (`EVT-SOLDOUT-01`, `seats_available: 0`) to demonstrate the disabled `Book` button state.
+- **1 Past Event** (`EVT-PAST-01`) inserted directly into PostgreSQL to verify upcoming-only filtering and past-event protection.
 
 ### 2. Frontend Setup
 
@@ -102,11 +117,12 @@ docker compose up --build
 ### Backend (`cd backend && npm test`)
 
 - **Runner:** Vitest + Supertest against isolated PostgreSQL schema (`DB_SCHEMA=test_suite`)
-- **Result:** **4 test files passed, 32 tests passed (0 failed)**
+- **Result:** **5 test files passed, 34 tests passed (0 failed)**
   - `tests/health.test.js` — 1 passed (DB connectivity health check)
   - `tests/auth.test.js` — 9 passed (`register`, `login`, bcrypt hashing, duplicate email `409`, `authenticate` & `requireAdmin`)
   - `tests/events.test.js` — 10 passed (`POST`/`GET`/`GET /search`/`PUT`/`DELETE`, JWT protection, upcoming filter, date/price/text filters, unique `event_code`)
   - `tests/bookings.test.js` — 12 passed (`POST /api/events/:id/book`, concurrent seat locking, past-event & whole-number validation, `POST /api/events/:id/add-seats`, `GET /api/bookings/me`, owner-only pre-start `POST /api/bookings/:id/cancel`)
+  - `tests/seed.test.js` — 2 passed (seeds demo accounts + 6 sample events and verifies idempotency)
 
 ### Frontend (`cd frontend && npm test && npm run build && npm run lint`)
 
