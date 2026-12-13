@@ -132,23 +132,28 @@ Interactive Swagger UI (OpenAPI 3.0) is available at `/api/docs` (with `/api-doc
 ### Backend (`cd backend && npm test`)
 
 - **Runner:** Vitest + Supertest against isolated PostgreSQL schema (`DB_SCHEMA=test_suite`)
-- **Result:** **6 test files passed, 40 tests passed (0 failed)**
+- **Result:** **7 test files passed, 47 tests passed (0 failed)**
   - `tests/health.test.js` — 1 passed (DB connectivity health check)
   - `tests/auth.test.js` — 9 passed (`register`, `login`, bcrypt hashing, duplicate email `409`, `authenticate` & `requireAdmin`)
-  - `tests/events.test.js` — 12 passed (`POST`/`GET`/`GET /search`/`PUT`/`DELETE`, JWT protection, upcoming filter, backend pagination `page`/`limit` default 50, date/price/text filters, unique `event_code`)
+  - `tests/events.test.js` — 13 passed (`POST`/`GET`/`GET /search`/`PUT`/`DELETE`, JWT protection, upcoming filter, backend pagination `page`/`limit` default 50, date/price/text filters, search date validation & past-event guard, unique `event_code`)
   - `tests/bookings.test.js` — 12 passed (`POST /api/events/:id/book`, concurrent seat locking, past-event & whole-number validation, `POST /api/events/:id/add-seats`, `GET /api/bookings/me`, owner-only pre-start `POST /api/bookings/:id/cancel`)
   - `tests/seed.test.js` — 3 passed (seeds demo accounts + 14 sample events, backfill, and verifies idempotency)
   - `tests/swagger.test.js` — 3 passed (`/api/docs`, `/api/docs.json`, and `/api-docs` redirect)
+  - `tests/unit.test.js` — 6 passed (`AppError`, `parseSchema`, `errorHandler` PG codes, `authenticate`, `requireAdmin`)
 
 ### Frontend (`cd frontend && npm test && npm run build && npm run lint`)
 
-- **Tests:** **1 test file passed, 28 tests passed (0 failed)** (`src/App.test.jsx`)
+- **Tests:** **2 test files passed, 32 tests passed (0 failed)** (`src/App.test.jsx` — 28 passed; `src/utils/utils.test.js` — 4 passed)
 - **Production Build:** `vite build` succeeded (49 modules bundled)
 - **Lint:** `oxlint` passed with **0 warnings and 0 errors**
 
 ## Screenshots
 
-> Add screenshots of the live application here (Login/Register, Upcoming Events Dashboard, My Bookings, and Admin Panel) before final submission.
+![Sign In and Create Account Page](image-5.png)
+![Home Dashboard in Light Mode](image-2.png)
+![Event Card 3D Showcase Pass Hover](image-1.png)
+![Browse Events Catalog in Dark Mode](image-3.png)
+![Admin Panel Manage Events in Dark Mode](image-4.png)
 
 ## My AI Usage
 
