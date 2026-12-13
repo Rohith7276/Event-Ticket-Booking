@@ -257,7 +257,7 @@ function AppRoutes() {
       : currentPath;
 
   return (
-    <div className="min-h-screen bg-[#F8F7F2] dark:bg-[#0F0E0D] bg-[var(--bg-page)] text-[#1E1E1E] dark:text-[#F4F1EA] text-[var(--text-primary)]">
+    <div className="editorial-dot-bg min-h-screen w-full bg-[#F8F7F2] dark:bg-[#0F0E0D] bg-[var(--bg-page)] text-[#1E1E1E] dark:text-[#F4F1EA] text-[var(--text-primary)]">
       <Toaster
         position="top-right"
         gutter={10}

@@ -128,7 +128,7 @@ export default function HomePage({
   return (
     <section
       ref={homeRootRef}
-      className="editorial-dot-bg space-y-12 rounded-3xl p-2 sm:p-4 pb-10"
+      className="space-y-12 pb-10"
     >
       <div className="home-hero-spice relative overflow-hidden rounded-3xl border border-[var(--border-editorial)] p-6 sm:p-8 lg:p-10 shadow-[0_14px_40px_rgba(30,30,30,0.045)] dark:shadow-[0_18px_44px_rgba(0,0,0,0.35)]">
         <div

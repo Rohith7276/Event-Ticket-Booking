@@ -12,7 +12,7 @@ export default function AuthPage({ theme = "light", onAuthenticated }) {
   return (
     <section
       ref={authRootRef}
-      className="editorial-dot-bg rounded-3xl border border-[var(--border-editorial)] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center"
+      className="home-hero-spice rounded-3xl border border-[var(--border-editorial)] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center"
     >
       <div className="lg:col-span-7 space-y-6">
         <span className="auth-hero-stagger inline-flex items-center gap-2 rounded-full border border-[var(--border-success)] bg-[var(--bg-success-soft)] px-3.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--status-green)]">
