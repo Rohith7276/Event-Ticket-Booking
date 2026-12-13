@@ -49,6 +49,7 @@ function App() {
 
   const heroRef = useRef(null);
   const routePanelRef = useRef(null);
+  const activeSearchFiltersRef = useRef(null);
 
   useHeroReveal(heroRef, !user || !token);
   usePanelEntrance(routePanelRef, user && token ? currentPath : null);
@@ -72,6 +73,7 @@ function App() {
   const navigate = useCallback(
     (nextPath) => {
       const target = VALID_ROUTES.has(nextPath) ? nextPath : "/";
+      activeSearchFiltersRef.current = null;
       if (target === "/events" || target === "/" || target === "/admin") {
         setEventsLoading(true);
       }
@@ -126,9 +128,11 @@ function App() {
 
       const qs = params.toString();
       if (!qs) {
+        activeSearchFiltersRef.current = null;
         return fetchEvents(token, false);
       }
 
+      activeSearchFiltersRef.current = { q, category, venue, from, to, minPrice, maxPrice };
       setEventsLoading(true);
       setApiError("");
       try {
@@ -227,6 +231,7 @@ function App() {
   };
 
   const handleLogout = () => {
+    activeSearchFiltersRef.current = null;
     setToken("");
     setUser(null);
     setEvents([]);
@@ -330,9 +335,16 @@ function App() {
                 loading={eventsLoading}
                 token={token}
                 onSearch={searchEvents}
-                onResetSearch={() => fetchEvents(token, false)}
-                onBookingSuccess={() => {
+                onResetSearch={() => {
+                  activeSearchFiltersRef.current = null;
                   fetchEvents(token, false);
+                }}
+                onBookingSuccess={() => {
+                  if (activeSearchFiltersRef.current) {
+                    searchEvents(activeSearchFiltersRef.current);
+                  } else {
+                    fetchEvents(token, false);
+                  }
                   fetchBookings(token);
                 }}
               />
