@@ -340,7 +340,7 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.click(screen.getByRole("button", { name: /^my bookings$/i }));
     expect(await screen.findByText("Past Rock Show")).toBeInTheDocument();
 
-    const cancelButtons = screen.getAllByRole("button", { name: /^cancel$/i });
+    const cancelButtons = screen.getAllByRole("button", { name: /^cancel booking$/i });
     expect(cancelButtons).toHaveLength(1);
     fireEvent.click(cancelButtons[0]);
 
@@ -1134,7 +1134,7 @@ describe("Ticket Booking System Frontend", () => {
     expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /^my bookings$/i }));
-    fireEvent.click(await screen.findByRole("button", { name: /^cancel$/i }));
+    fireEvent.click(await screen.findByRole("button", { name: /^cancel booking$/i }));
 
     await waitFor(() => {
       expect(successSpy).toHaveBeenCalledWith(
@@ -1196,6 +1196,136 @@ describe("Ticket Booking System Frontend", () => {
           toVars?.opacity === 1
       );
       expect(animatedTabFields).toBe(true);
+    });
+  });
+
+  it("enforces react-router-dom /auth SPA routing, Tailwind @custom-variant dark, Event Started state, Cancel Booking, and Admin modal/inline controls", async () => {
+    const css = readFileSync(path.resolve(process.cwd(), "src/index.css"), "utf8");
+    expect(css).toContain("@custom-variant dark");
+
+    const startedEvent = {
+      ...sampleEvents[0],
+      id: "evt-past-1",
+      event_code: "EVT-PAST-1",
+      name: "Past Gala Concert",
+      date_time: daysFromNow(-2),
+      seats_available: 15,
+    };
+
+    const fetchMock = vi.fn((url, options = {}) => {
+      if (url.includes("/api/auth/login")) {
+        return mockJsonResponse({
+          token: "jwt-token-admin",
+          user: { id: "a-1", name: "Admin", email: "admin@example.com", role: "ADMIN" },
+        });
+      }
+      if (url.includes("/api/events/evt-1/add-seats") && options.method === "POST") {
+        return mockJsonResponse({ event: { ...sampleEvents[0], seats_available: 17 } });
+      }
+      if (url.includes("/api/events/evt-1") && options.method === "DELETE") {
+        return mockJsonResponse({ message: "Deleted" });
+      }
+      if (url.includes("/api/events")) {
+        return mockJsonResponse({ events: [sampleEvents[0], startedEvent] });
+      }
+      if (url.includes("/api/bookings/me")) {
+        return mockJsonResponse({
+          bookings: [
+            {
+              id: "bk-77",
+              event_id: "evt-1",
+              event_name: "Tech Summit",
+              event_code: "EVT-101",
+              venue: "Grand Hall",
+              date_time: daysFromNow(7),
+              tickets: 2,
+              total_price: "100.00",
+              status: "CONFIRMED",
+            },
+          ],
+        });
+      }
+      return mockJsonResponse({});
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/auth");
+    });
+
+    fireEvent.change(screen.getByLabelText(/email/i), {
+      target: { value: "admin@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: "Password123!" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^sign in/i }));
+
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /^events$/i }));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/events");
+    });
+
+    const eventStartedBtn = await screen.findByRole("button", {
+      name: /^event started$/i,
+    });
+    expect(eventStartedBtn).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: /^my bookings$/i }));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/bookings");
+    });
+    expect(await screen.findByText(/#bk-77/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /^cancel booking$/i })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^admin panel$/i }));
+    await waitFor(() => {
+      expect(window.location.pathname).toBe("/admin");
+    });
+
+    // Inline row + Add Seats control on Manage Events
+    const inlineSeatInput = await screen.findByLabelText(
+      /add seats for tech summit/i
+    );
+    fireEvent.change(inlineSeatInput, { target: { value: "5" } });
+    const inlineAddBtns = screen.getAllByRole("button", { name: /\+ add seats/i });
+    fireEvent.click(inlineAddBtns[0]);
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/events/evt-1/add-seats"),
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ seats: 5 }),
+        })
+      );
+    });
+
+    // Edit opens accessible modal/drawer dialog
+    const editButtons = screen.getAllByRole("button", { name: /^edit$/i });
+    fireEvent.click(editButtons[0]);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /cancel edit/i }));
+
+    // Delete prompts for confirmation before calling DELETE
+    const deleteButtons = screen.getAllByRole("button", { name: /^delete$/i });
+    fireEvent.click(deleteButtons[0]);
+    expect(
+      fetchMock.mock.calls.some(([, opts]) => opts?.method === "DELETE")
+    ).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /confirm delete/i }));
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/api/events/evt-1"),
+        expect.objectContaining({ method: "DELETE" })
+      );
     });
   });
 });
