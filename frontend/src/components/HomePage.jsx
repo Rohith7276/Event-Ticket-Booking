@@ -61,6 +61,7 @@ export default function HomePage({
   loading,
   token,
   theme = "light",
+  isAdmin = false,
   onNavigate,
   onBookingSuccess,
 }) {
@@ -161,10 +162,10 @@ export default function HomePage({
             </button>
             <button
               type="button"
-              onClick={() => onNavigate("/bookings")}
+              onClick={() => onNavigate(isAdmin ? "/admin" : "/bookings")}
               className="rounded-[10px] border border-[var(--border-editorial)] bg-[var(--bg-surface)] px-5 py-3 text-sm font-bold text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition cursor-pointer"
             >
-              My Bookings
+              {isAdmin ? "Admin Panel" : "My Bookings"}
             </button>
           </div>
 
@@ -313,20 +314,30 @@ export default function HomePage({
                         {formatCurrency(nextUpEvent.ticket_price)}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      disabled={
-                        nextSeats <= 0 || bookingEventId === nextUpEvent.id
-                      }
-                      onClick={() => handleBook(nextUpEvent.id)}
-                      className="rounded-[10px] bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] disabled:opacity-50 transition cursor-pointer"
-                    >
-                      {nextSeats <= 0
-                        ? "Sold Out"
-                        : bookingEventId === nextUpEvent.id
-                          ? "Booking..."
-                          : "Quick Book Pass →"}
-                    </button>
+                    {isAdmin ? (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate("/admin")}
+                        className="rounded-[10px] bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] transition cursor-pointer"
+                      >
+                        Manage Events &rarr;
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={
+                          nextSeats <= 0 || bookingEventId === nextUpEvent.id
+                        }
+                        onClick={() => handleBook(nextUpEvent.id)}
+                        className="rounded-[10px] bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] disabled:opacity-50 transition cursor-pointer"
+                      >
+                        {nextSeats <= 0
+                          ? "Sold Out"
+                          : bookingEventId === nextUpEvent.id
+                            ? "Booking..."
+                            : "Quick Book Pass \u2192"}
+                      </button>
+                    )}
                   </div>
                 </div>
               </>
@@ -378,6 +389,8 @@ export default function HomePage({
                 isBooking={bookingEventId === event.id}
                 onBook={() => handleBook(event.id)}
                 onSelect={setSelectedEvent}
+                isAdmin={isAdmin}
+                onManage={() => onNavigate("/admin")}
               />
             ))}
           </div>
@@ -415,6 +428,8 @@ export default function HomePage({
           event={selectedEvent}
           token={token}
           initialTicketCount={ticketCounts[selectedEvent.id] ?? 1}
+          isAdmin={isAdmin}
+          onManage={() => onNavigate("/admin")}
           onClose={() => setSelectedEvent(null)}
           onBookingSuccess={onBookingSuccess}
         />

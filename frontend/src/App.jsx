@@ -244,8 +244,13 @@ function AppRoutes() {
     }
   }, []);
 
+  const isAdmin = user?.role === "ADMIN";
   const activeRoute =
-    currentPath === "/admin" && user?.role !== "ADMIN" ? "/" : currentPath;
+    currentPath === "/admin" && !isAdmin
+      ? "/"
+      : currentPath === "/bookings" && isAdmin
+        ? "/admin"
+        : currentPath;
 
   return (
     <div className="min-h-screen bg-[#F8F7F2] dark:bg-[#0F0E0D] bg-[var(--bg-page)] text-[#1E1E1E] dark:text-[#F4F1EA] text-[var(--text-primary)]">
@@ -309,6 +314,7 @@ function AppRoutes() {
                     loading={eventsLoading}
                     token={token}
                     theme={theme}
+                    isAdmin={isAdmin}
                     onNavigate={navigate}
                     onBookingSuccess={() => {
                       fetchEvents(token, false);
@@ -325,6 +331,8 @@ function AppRoutes() {
                     loading={eventsLoading}
                     token={token}
                     theme={theme}
+                    isAdmin={isAdmin}
+                    onNavigate={navigate}
                     onSearch={searchEvents}
                     onResetSearch={() => {
                       activeSearchFiltersRef.current = null;
@@ -344,16 +352,20 @@ function AppRoutes() {
               <Route
                 path="/bookings"
                 element={
-                  <MyBookings
-                    bookings={bookings}
-                    loading={bookingsLoading}
-                    token={token}
-                    theme={theme}
-                    onUpdated={() => {
-                      fetchBookings(token);
-                      fetchEvents(token, false);
-                    }}
-                  />
+                  isAdmin ? (
+                    <Navigate to="/admin" replace />
+                  ) : (
+                    <MyBookings
+                      bookings={bookings}
+                      loading={bookingsLoading}
+                      token={token}
+                      theme={theme}
+                      onUpdated={() => {
+                        fetchBookings(token);
+                        fetchEvents(token, false);
+                      }}
+                    />
+                  )
                 }
               />
               <Route

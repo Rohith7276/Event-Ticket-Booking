@@ -15,6 +15,8 @@ export default function EventCard({
   onSelect,
   indexLabel,
   isBooking,
+  isAdmin = false,
+  onManage,
 }) {
   const soldOut = event.seats_available <= 0;
   const hasStarted = isEventStarted(event.date_time);
@@ -237,7 +239,20 @@ export default function EventCard({
               </span>
             </div>
 
-            {bookingDisabled ? (
+            {isAdmin ? (
+              <div className="flex items-center justify-between gap-2 pt-0.5">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Admin View
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onManage?.(event)}
+                  className="rounded-lg border border-[var(--border-accent-soft)] bg-[var(--bg-danger-soft)] px-3 py-2 text-xs font-bold text-[#C82323] dark:text-[#E03E3E] hover:bg-[#C82323] dark:hover:bg-[#E03E3E] hover:text-white transition cursor-pointer"
+                >
+                  Manage Event &rarr;
+                </button>
+              </div>
+            ) : bookingDisabled ? (
               <button
                 type="button"
                 disabled

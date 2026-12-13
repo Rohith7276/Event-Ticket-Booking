@@ -2,7 +2,9 @@ import { useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { apiRequest } from "../api/client.js";
 import { usePanelEntrance, useScrollReveal } from "../hooks/useGsapAnimations.js";
-import { formatCurrency, formatEventDate } from "../utils/format.js";
+import { formatCurrency, formatEventDate, isEventStarted } from "../utils/format.js";
+
+const EVENT_CATEGORIES = ["Concert", "Conference", "Sports", "Theatre"];
 
 const initialEventForm = {
   event_code: "",
@@ -202,16 +204,22 @@ export default function AdminPanel({
               }
               className="theme-input rounded-xl px-3 py-2 text-sm"
             />
-            <input
-              type="text"
+            <select
               required
-              placeholder="Category"
+              aria-label="Category"
               value={eventForm.category}
               onChange={(e) =>
                 setEventForm((f) => ({ ...f, category: e.target.value }))
               }
               className="theme-input rounded-xl px-3 py-2 text-sm"
-            />
+            >
+              <option value="">Select Category</option>
+              {EVENT_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
             <input
               type="datetime-local"
               required
@@ -286,7 +294,7 @@ export default function AdminPanel({
             type="submit"
             className="w-full rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-hover)] transition cursor-pointer"
           >
-            Create Event
+            + Create Event
           </button>
         </form>
 
@@ -592,19 +600,41 @@ export default function AdminPanel({
             {events.map((ev) => {
               const rowSeats = rowSeatCounts[ev.id] ?? 10;
               const isConfirmingDelete = confirmDeleteId === ev.id;
+              const started = isEventStarted(ev.date_time);
+              const soldOut = Number(ev.seats_available) <= 0;
+              const statusLabel = started
+                ? "Event Started"
+                : soldOut
+                  ? "Sold Out"
+                  : "Upcoming";
+              const statusClass = started
+                ? "bg-[var(--bg-warning-soft)] text-[var(--text-warning)] border-[var(--border-warning)]"
+                : soldOut
+                  ? "bg-[var(--bg-danger-soft)] text-[var(--accent)] border-[var(--border-danger)]"
+                  : "bg-[var(--bg-success-soft)] text-[var(--text-success)] border-[var(--border-success)]";
+
               return (
                 <div
                   key={ev.id}
                   className="flex flex-wrap items-center justify-between py-3 gap-4"
                 >
-                  <div>
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">
-                      {ev.name} ({ev.event_code})
-                    </p>
+                  <div className="space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold text-[var(--text-primary)]">
+                        {ev.name} ({ev.event_code})
+                      </p>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider border ${statusClass}`}
+                      >
+                        {statusLabel}
+                      </span>
+                    </div>
                     <p className="text-xs text-[var(--text-secondary)]">
                       {ev.venue} • {formatEventDate(ev.date_time)} •{" "}
-                      {formatCurrency(ev.ticket_price)} • {ev.seats_available}{" "}
-                      seats
+                      {formatCurrency(ev.ticket_price)} •{" "}
+                      {ev.booked_seats !== undefined && ev.total_seats !== undefined
+                        ? `${ev.booked_seats} / ${ev.total_seats} booked (${ev.seats_available} left)`
+                        : `${ev.seats_available} seats available`}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">

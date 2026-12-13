@@ -14,6 +14,8 @@ export default function EventDetailsModal({
   event,
   token,
   initialTicketCount = 1,
+  isAdmin = false,
+  onManage,
   onClose,
   onBookingSuccess,
 }) {
@@ -218,14 +220,31 @@ export default function EventDetailsModal({
           <div className="pt-4 border-t border-dashed border-[var(--border-dashed)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <span className="block text-xs text-[var(--text-muted)]">
-                Total ({safeCount} {safeCount === 1 ? "ticket" : "tickets"})
+                {isAdmin
+                  ? "Ticket Price"
+                  : `Total (${safeCount} ${safeCount === 1 ? "ticket" : "tickets"})`}
               </span>
               <span className="text-xl font-extrabold text-[var(--text-primary)]">
-                {formatCurrency(Number(detail.ticket_price) * safeCount)}
+                {formatCurrency(
+                  isAdmin
+                    ? Number(detail.ticket_price)
+                    : Number(detail.ticket_price) * safeCount
+                )}
               </span>
             </div>
 
-            {bookingDisabled ? (
+            {isAdmin ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose?.();
+                  onManage?.(detail);
+                }}
+                className="rounded-xl bg-[#C82323] dark:bg-[#E03E3E] px-6 py-2.5 text-sm font-semibold text-white hover:opacity-95 transition cursor-pointer"
+              >
+                Manage in Admin Panel &rarr;
+              </button>
+            ) : bookingDisabled ? (
               <button
                 type="button"
                 disabled

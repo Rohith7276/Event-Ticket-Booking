@@ -1381,10 +1381,11 @@ describe("Ticket Booking System Frontend", () => {
     ).toBeInTheDocument();
 
     // Navbar has Home, Events, Admin Panel — no My Bookings
-    expect(screen.getByRole("button", { name: /^home$/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^events$/i })).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: /primary/i });
+    expect(within(nav).getByRole("button", { name: /^home$/i })).toBeInTheDocument();
+    expect(within(nav).getByRole("button", { name: /^events$/i })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /^admin panel$/i })
+      within(nav).getByRole("button", { name: /^admin panel$/i })
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /^my bookings$/i })

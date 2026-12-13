@@ -13,6 +13,8 @@ export default function EventsDashboard({
   loading,
   token,
   theme = "light",
+  isAdmin = false,
+  onNavigate,
   onSearch,
   onResetSearch,
   onBookingSuccess,
@@ -415,6 +417,8 @@ export default function EventsDashboard({
               isBooking={bookingEventId === event.id}
               onBook={() => handleBook(event.id)}
               onSelect={setSelectedEvent}
+              isAdmin={isAdmin}
+              onManage={() => onNavigate?.("/admin")}
             />
           ))}
         </div>
@@ -426,6 +430,8 @@ export default function EventsDashboard({
           event={selectedEvent}
           token={token}
           initialTicketCount={ticketCounts[selectedEvent.id] ?? 1}
+          isAdmin={isAdmin}
+          onManage={() => onNavigate?.("/admin")}
           onClose={() => setSelectedEvent(null)}
           onBookingSuccess={onBookingSuccess}
         />
