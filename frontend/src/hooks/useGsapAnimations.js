@@ -54,8 +54,8 @@ export function useHeroReveal(scopeRef, enabled) {
 }
 
 /**
- * Uses a stationary slot element as ScrollTrigger trigger while animating the inner card.
- * Reverses cleanly when cards scroll off the viewport in either direction.
+ * Animates initially visible cards immediately on render and triggers remaining cards
+ * at 3/4 of the viewport height, reversing cleanly when scrolled out of view.
  */
 export function useScrollReveal(
   scopeRef,
@@ -77,35 +77,59 @@ export function useScrollReveal(
         return;
       }
 
-      slots.forEach((slot, index) => {
+      const items = [];
+      for (const slot of slots) {
         const card = cardSelector ? slot.querySelector(cardSelector) : slot;
-        if (!card) {
-          return;
-        }
+        if (!card) continue;
 
-        gsap.fromTo(
+        const tween = gsap.fromTo(
           card,
-          { y: 32, opacity: 0, scale: 0.96 },
+          { y: 36, opacity: 0, scale: 0.95 },
           {
             y: 0,
             opacity: 1,
             scale: 1,
-            duration: 0.45,
-            delay: (index % 3) * 0.05,
-            ease: "power2.out",
-            scrollTrigger: {
-              trigger: slot,
-              start: "top 88%",
-              end: "bottom 12%",
-              toggleActions: "play reverse play reverse",
-              invalidateOnRefresh: true,
-            },
+            duration: 0.5,
+            ease: "power3.out",
+            paused: true,
           }
         );
-      });
+
+        ScrollTrigger.create({
+          trigger: slot,
+          start: "top 75%",
+          end: "bottom 10%",
+          invalidateOnRefresh: true,
+          onEnter: () => tween.delay(0).play(),
+          onLeave: () => tween.delay(0).reverse(),
+          onEnterBack: () => tween.delay(0).play(),
+          onLeaveBack: () => tween.delay(0).reverse(),
+        });
+
+        items.push({ slot, tween });
+      }
 
       rafId = requestAnimationFrame(() => {
         ScrollTrigger.refresh();
+        const vh = window.innerHeight || 768;
+        let inViewIndex = 0;
+
+        for (const { slot, tween } of items) {
+          const rect = slot.getBoundingClientRect();
+          const inInitialView =
+            rect.height === 0
+              ? true
+              : rect.top < vh * 0.75 && rect.bottom > vh * 0.1;
+
+          if (inInitialView) {
+            const staggerDelay = (inViewIndex % 6) * 0.07;
+            inViewIndex += 1;
+            tween.eventCallback("onComplete", () => {
+              tween.delay(0);
+            });
+            tween.delay(staggerDelay).play(0);
+          }
+        }
       });
     }, scopeRef);
 
