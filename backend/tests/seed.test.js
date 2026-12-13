@@ -61,7 +61,7 @@ describe("Database Seed Script (seedDatabase)", () => {
       eventsRes.rows.every(
         (e) =>
           typeof e.description === "string" &&
-          e.description.trim().length > 0 &&
+          e.description.trim().length >= 220 &&
           typeof e.image_url === "string" &&
           e.image_url.startsWith("/banners/") &&
           typeof e.organizer === "string" &&
@@ -109,6 +109,7 @@ describe("Database Seed Script (seedDatabase)", () => {
     expect(customRes.rows).toHaveLength(1);
     const customEvent = customRes.rows[0];
     expect(customEvent.description).toContain("Legacy Jazz Night");
+    expect(customEvent.description.trim().length).toBeGreaterThanOrEqual(220);
     expect(customEvent.image_url).toBe("/banners/concert.svg");
     expect(customEvent.organizer).toBe("Event Ticket Booking Official");
     expect(customEvent.duration_minutes).toBe(120);
