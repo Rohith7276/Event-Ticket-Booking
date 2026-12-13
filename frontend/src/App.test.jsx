@@ -228,9 +228,18 @@ describe("Ticket Booking System Frontend", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /^login$/i }));
 
-    expect(await screen.findByText(/live experiences, starting from/i)).toBeInTheDocument();
+    expect(await screen.findByText(/live experiences, booked in seconds\./i)).toBeInTheDocument();
+    expect(screen.getByText(/real-time seat locking active/i)).toBeInTheDocument();
     expect(screen.getByText(/next event starting soon/i)).toBeInTheDocument();
-    expect(screen.getByText(/featured upcoming events/i)).toBeInTheDocument();
+    expect(screen.getByText(/01\s*\/\s*featured upcoming events/i)).toBeInTheDocument();
+    expect(screen.getByText(/02\s*\/\s*how it works/i)).toBeInTheDocument();
+    expect(screen.getByText(/instant seat lock/i)).toBeInTheDocument();
+    expect(screen.getByText(/instant digital pass/i)).toBeInTheDocument();
+    expect(screen.getByText(/days/i)).toBeInTheDocument();
+    expect(screen.getByText(/hrs/i)).toBeInTheDocument();
+    expect(screen.getByText(/mins/i)).toBeInTheDocument();
+    expect(screen.getByText(/secs/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /quick book pass/i })).toBeEnabled();
     expect(screen.getByRole("button", { name: /home/i })).toBeInTheDocument();
     expect(screen.getByText("Alice")).toBeInTheDocument();
     expect(screen.queryByText(/^USER$/)).not.toBeInTheDocument();
@@ -238,6 +247,13 @@ describe("Ticket Booking System Frontend", () => {
     expect(
       await screen.findByRole("heading", { name: "Tech Summit" })
     ).toBeInTheDocument();
+    expect(screen.getByText(/01\s*•\s*EVT-101/)).toBeInTheDocument();
+    const heroCounters = document.querySelectorAll(".hero-counter");
+    expect(heroCounters.length).toBe(3);
+    const howItWorksTriggers = ScrollTrigger.getAll().filter(
+      (st) => st.vars?.start === "top 85%"
+    );
+    expect(howItWorksTriggers.length).toBeGreaterThan(0);
     const triggers = ScrollTrigger.getAll().filter(
       (st) =>
         st.vars?.start === "top 75%" &&
@@ -260,7 +276,7 @@ describe("Ticket Booking System Frontend", () => {
     fireEvent.click(screen.getByRole("button", { name: /explore all events/i }));
 
     expect(await screen.findByRole("heading", { name: /browse events/i })).toBeInTheDocument();
-    expect(screen.queryByText(/live experiences, starting from/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/live experiences, booked in seconds\./i)).not.toBeInTheDocument();
     expect(scrollToSpy).toHaveBeenCalledWith(0, 0);
 
     await waitFor(() => {
